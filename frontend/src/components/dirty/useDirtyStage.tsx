@@ -6,10 +6,11 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useChristmasConfetti } from '../christmas/confettiContext';
 import ElfRun, { type ElfRunSpec } from './ElfRun';
 import ThiefCharacter from './ThiefCharacter';
+import SarmaIcon from './SarmaIcon';
 
 interface Banner {
   id: number;
-  icon: 'santa' | 'elf' | string;
+  icon: 'santa' | 'elf' | 'sarma' | string;
   text: string;
   tone: 'steal' | 'open' | 'lock' | 'info' | 'turn';
 }
@@ -78,7 +79,7 @@ export function useDirtyStage(game: DirtyGameState | null, { big }: { big: boole
           setDealing(true);
           later(2400, () => setDealing(false));
           const me = g.players.find(p => p.id === g.me);
-          announce('🎲', me?.turn_order ? td.events.yourPosition(me.turn_order) : td.events.started, 'info');
+          announce('sarma', me?.turn_order ? td.events.yourPosition(me.turn_order) : td.events.started, 'info');
           break;
         }
         case 'open':
@@ -149,7 +150,9 @@ export function useDirtyStage(game: DirtyGameState | null, { big }: { big: boole
           <span className="dirty-banner__icon">
             {showing.icon === 'santa' || showing.icon === 'elf'
               ? <ThiefCharacter role={showing.icon} size={big ? 72 : 44} />
-              : <span aria-hidden="true">{showing.icon}</span>}
+              : showing.icon === 'sarma'
+                ? <SarmaIcon size={big ? 96 : 56} />
+                : <span aria-hidden="true">{showing.icon}</span>}
           </span>
           <span className="dirty-banner__text">{showing.text}</span>
         </div>

@@ -19,10 +19,10 @@ from flask_limiter.util import get_remote_address
 
 from . import limiter
 from .dirty_engine import (
-    MAX_STEAL_LIMIT, MIN_STEAL_LIMIT, DEFAULT_STEAL_LIMIT, PHASE_DONE,
-    Move, RuleError, apply_move, awards, replay,
+    DEFAULT_ROBBED_LIMIT, DEFAULT_STEAL_LIMIT, MAX_ROBBED_LIMIT, MAX_STEAL_LIMIT, MIN_ROBBED_LIMIT, MIN_STEAL_LIMIT, Move, PHASE_DONE, RuleError, apply_move, awards, replay,
 )
 from .i18n import t
+from .sarmale import QuantumSarmale
 from .models import DirtyGame, DirtyMove, DirtyPlayer, db, generate_dirty_code
 from .security import ValidationError, clean_budget, clean_text, json_body
 from .services.dirty_cleanup import purge_dirty_games
@@ -111,7 +111,7 @@ def compute_state(game, players, moves):
     return replay(order, [
         Move(seq=m.seq, kind=m.kind, actor_id=m.actor_id, target_seq=m.target_seq)
         for m in moves
-    ], game.steal_limit, game.final_round)
+    ], game.steal_limit, game.final_round, game.robbed_limit)
 
 
 def touch(game):
@@ -133,6 +133,7 @@ def game_to_dict(game, role, me=None):
         'finished_at': iso(game.finished_at),
         'settings': {
             'steal_limit': game.steal_limit,
+            'robbed_limit': game.robbed_limit,
             'final_round': game.final_round,
             'budget': game.budget,
         },
@@ -144,6 +145,8 @@ def game_to_dict(game, role, me=None):
             'turn_order': p.turn_order,
             'local': bool(p.added_by_host),
             'gift_id': state.holder.get(p.id) if state else None,
+            'robbed': state.robbed.get(p.id, 0) if state else 0,
+            'protected': state.is_protected(p.id) if state else False,
         } for p in players],
         'gifts': [],
         'moves': [],
@@ -162,6 +165,8 @@ def game_to_dict(game, role, me=None):
         'steals': g.steals,
         'locked': state.is_locked(g),
         'can_take': state.can_steal(g.id),
+        # De ce nu-l poate lua cel de la rând: own / locked / protected / steal_back / own_locked.
+        'block': state.block_reason(g.id),
     } for g in state.gifts.values()]
     result['moves'] = [{
         'seq': m.seq,
@@ -200,6 +205,10 @@ def create_game():
     if isinstance(steal_limit, bool) or not isinstance(steal_limit, int) \
             or not MIN_STEAL_LIMIT <= steal_limit <= MAX_STEAL_LIMIT:
         raise ValidationError('dirty_steal_limit', min=MIN_STEAL_LIMIT, max=MAX_STEAL_LIMIT)
+    robbed_limit = data.get('robbed_limit', DEFAULT_ROBBED_LIMIT)
+    if isinstance(robbed_limit, bool) or not isinstance(robbed_limit, int) \
+            or not MIN_ROBBED_LIMIT <= robbed_limit <= MAX_ROBBED_LIMIT:
+        raise ValidationError('dirty_robbed_limit', min=MIN_ROBBED_LIMIT, max=MAX_ROBBED_LIMIT)
     final_round = data.get('final_round', True)
     if not isinstance(final_round, bool):
         raise ValidationError('invalid_request')
@@ -215,7 +224,7 @@ def create_game():
         return error('server_error', 500)
 
     game = DirtyGame(code=code, host_token_hash=hash_token(host_token), steal_limit=steal_limit,
-                     final_round=final_round, budget=budget)
+                     robbed_limit=robbed_limit, final_round=final_round, budget=budget)
     db.session.add(game)
     db.session.commit()
     return jsonify({'code': game.code, 'host_token': host_token}), 201
@@ -235,6 +244,7 @@ def game_info(code):
         'player_count': DirtyPlayer.query.filter_by(game_id=game.id).count(),
         'budget': game.budget,
         'steal_limit': game.steal_limit,
+        'robbed_limit': game.robbed_limit,
     }
     db.session.rollback()
     return jsonify(result)
@@ -361,8 +371,9 @@ def start_game(code):
     if len(players) < MIN_PLAYERS:
         db.session.rollback()
         return jsonify({'error': t('dirty_min_players', min=MIN_PLAYERS)}), 400
-    # Ordinea se trage pe server, cu generatorul criptografic.
-    secrets.SystemRandom().shuffle(players)
+    # Ordinea se trage pe server, cu Quantum Sarmale RNG (seed din generatorul sigur al sistemului).
+    players.sort(key=lambda p: p.id)
+    QuantumSarmale().shuffle(players)
     for index, player in enumerate(players):
         player.turn_order = index + 1
     game.status = 'playing'

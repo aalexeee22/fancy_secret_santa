@@ -7,7 +7,7 @@ import type { DirtyConnection } from '../../dirty/useDirtyGame';
 import { setCurrentGame } from '../../dirty/storage';
 import { useI18n } from '../../i18n/i18nContext';
 import ThiefCharacter from './ThiefCharacter';
-import { ActionPanel, GiftChip, LiveDot, MoveHistory, Results } from './DirtyParts';
+import { ActionPanel, GiftChip, LiveDot, MoveHistory, ProtectedMark, Results, RulesCard } from './DirtyParts';
 import { giftOf, nicknameOf } from '../../dirty/helpers';
 import { useDirtyStage } from './useDirtyStage';
 import { useSendMove } from './useSendMove';
@@ -68,6 +68,7 @@ export default function PlayerScreen({ game, auth, connection, accept, refresh }
           </ul>
         </section>
       )}
+      {game.status === 'lobby' && <RulesCard game={game} />}
 
       {game.status === 'playing' && game.turn && (
         <>
@@ -108,7 +109,7 @@ export default function PlayerScreen({ game, auth, connection, accept, refresh }
                     style={{ '--dirty-i': index } as CSSProperties}
                   >
                     <span className="dirty-seat__order">{p.turn_order}</span>
-                    <span className="dirty-seat__name">{p.nickname}</span>
+                    <span className="dirty-seat__name">{p.nickname} {p.protected && <ProtectedMark robbed={p.robbed} />}</span>
                     {gift
                       ? <GiftChip gift={gift} limit={limit} className={stage.giftClass(gift.id)} style={stage.giftStyle(gift.id)} />
                       : <span className="dirty-seat__empty">—</span>}

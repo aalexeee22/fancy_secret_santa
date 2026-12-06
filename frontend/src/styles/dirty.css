@@ -356,3 +356,15 @@
 .dirty-add-local__row .ant-input { flex: 1; }
 .dirty-tv__local { margin-bottom: 18px; border-color: rgba(255, 200, 61, 0.55); animation: dirty-arrive 0.5s ease-out; }
 .dirty-tv__local .dirty-list { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+
+/* --- Regulile și Quantum Sarmale, pe ecranul de așteptare --- */
+
+.dirty-rules ul, .dirty-rules ol { padding-left: 20px; display: grid; gap: 6px; }
+.dirty-rules > ul { margin-bottom: 14px; }
+.dirty-sarmale { border-top: 1px solid var(--dirty-line); padding-top: 12px; }
+.dirty-sarmale summary { cursor: pointer; font-weight: 700; color: var(--dirty-gold); }
+.dirty-sarmale p, .dirty-sarmale ol { margin-top: 10px; }
+.dirty-sarmale__motto { font-style: italic; color: var(--dirty-gold); }
+.dirty-start-btn { margin-bottom: 14px; }
+.dirty-note--sarmale { line-height: 1.6; }
+.dirty-sarma-icon { display: inline-block; vertical-align: middle; height: auto; }

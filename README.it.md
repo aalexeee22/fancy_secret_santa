@@ -2,7 +2,7 @@
 
 # 🎅🏻 Secret Santa
 
-Un'applicazione web per organizzare uno scambio di regali Secret Santa tra amici, colleghi o in famiglia, con in più un calendario dell'Avvento di film natalizi.
+Un'applicazione web per organizzare uno scambio di regali Secret Santa tra amici, colleghi o in famiglia, con in più un calendario dell'Avvento di film natalizi e il gioco da festa Dirty Santa.
 
 - **L'organizzatore** crea il gruppo e riceve un link di amministrazione segreto, più un link di invito per gli altri.
 - **I partecipanti** si iscrivono con nome, email e una lista dei desideri.
@@ -19,6 +19,7 @@ Le email partono direttamente dall'account **Gmail o Yahoo** dell'organizzatore,
 - 🧹 **I dati personali vengono cancellati** quando tutti hanno ricevuto la propria email (vedi [Dati personali](#dati-personali)).
 - ⏳ **Il link di amministrazione scade** quando tutti hanno ricevuto la propria email.
 - 🎬 **Calendario dell'Avvento:** un film di Natale dietro ogni porticina, dal 1° al 25 dicembre, più una porticina bonus il 26 (vedi [Calendario dell'Avvento](#calendario-dellavvento)).
+- 😈 **Dirty Santa:** un gioco da festa dal vivo, su un grande schermo e sui telefoni degli ospiti, in cui i regali si scartano e si rubano (vedi [Dirty Santa](#dirty-santa)).
 - 🎄 **Due temi:** classico (Babbo Natale, palline) e 🐱 gatti (gatti vestiti da Babbo Natale ed elfi, gomitoli di lana).
 - 🌍 **Cinque lingue:** inglese (predefinita), rumeno, francese, turco e italiano. Ogni partecipante riceve l'email nella lingua in cui si è iscritto.
 - 📊 **Statistiche** aggregate, senza dati personali.
@@ -191,6 +192,71 @@ Ogni voce:
 
 Le locandine vengono convertite in WebP (al massimo 400×600) e **salvate nel database**. Dopo l'importazione, l'applicazione non ha più bisogno della cartella `movies/`: puoi cancellarla dal server e le locandine continuano a comparire.
 
+## Dirty Santa
+
+La pagina `/dirty-santa` (😈 nel menu) è un gioco da festa dal vivo: tutti sono nella stessa stanza, i regali si scartano e si rubano, e l’app tiene il conto.
+
+- **Il grande schermo** (TV, proiettore o portatile) crea la partita e mostra tutto, con le animazioni. Non è un giocatore: chi vuole giocare entra dal telefono.
+- **I giocatori** entrano con il codice QR, il link o il codice di 6 caratteri, e scrivono solo un nome o un soprannome. Niente account, niente email.
+- **Senza telefono?** L’organizzatore aggiunge la persona direttamente dal grande schermo e gioca per lei quando tocca a lei.
+- **I regali non hanno nome:** ricevono un numero (#1, #2…) nell’ordine in cui vengono aperti. Nella stanza si vede cosa sono; l’app ricorda chi ha ogni regalo e quante volte è stato rubato.
+- **Il dispositivo ricorda la partita:** dopo un refresh, il telefono torna dov’era. Dopo l’avvio non entra più nessuno, e dopo la fine il telefono può entrare in un’altra partita.
+- **Si cancella da sola:** le partite finite dopo 24 ore, quelle abbandonate dopo 48 ore senza attività.
+
+### Regole
+
+1. L’ordine dei giocatori viene estratto all’avvio, sul server, con Quantum Sarmale RNG (vedi sotto).
+2. Al suo turno, il giocatore apre un regalo nuovo oppure ne ruba uno già aperto.
+3. Chi viene derubato gioca subito, ma **non può riprendersi il regalo che gli hanno appena preso**. Se più avanti viene derubato di nuovo, può prendere qualsiasi regalo, anche quello.
+4. La catena di furti finisce quando qualcuno apre un regalo nuovo. Poi tocca al giocatore successivo nell’ordine.
+5. **Limite per regalo** (1–5, predefinito 3): dopo tanti furti, il regalo si blocca 🔒 a chi ce l’ha.
+6. **Limite per persona** (1–5, predefinito 3): chi è stato derubato tante volte è protetto 🛡️ e nessuno può più rubargli niente.
+7. **Ultima occasione** (facoltativa): quando tutti hanno un regalo, il primo giocatore può fare scambio con un regalo non bloccato di qualcuno non protetto, oppure tenersi il suo.
+8. Alla fine arrivano i premi: il ladro più grande, il regalo più conteso e lo sfortunato della serata.
+
+L’organizzatore può annullare l’ultima mossa (↩️) e ricollegare un giocatore che ha cambiato telefono. Il server controlla ogni mossa; i telefoni si limitano a mostrare e inviare.
+
+### Quantum Sarmale RNG
+
+<p align="center"><img src="frontend/src/assets/sarma.svg" alt="Sarma" width="180"></p>
+
+L’ordine dei giocatori viene estratto con **Quantum Sarmale RNG** (`app/sarmale.py`), un generatore pseudocasuale inventato, ispirato alla teoria del caos, alle operazioni sui bit e alla cucina romena (le sarmale sono involtini di cavolo). Il suo stato interno ha 128 bit, in due metà da 64: `varza` (il cavolo) e `carne`.
+
+**Come produce un numero.** Tutte le operazioni sono su 64 bit; quello che supera va perso.
+
+| Fase | Cosa fa |
+|---|---|
+| 1. Il ripieno | Una sola volta, all’inizio: `varza = seed ^ 0x9E3779B97F4A7C15`, `carne = seed ^ 0xBF58476D1CE4E5B9`. |
+| 2. L’involtino | `varza ^= rotire(carne, 17)`: i bit della carne, ruotati di 17 posizioni, si mescolano nel cavolo con lo XOR. |
+| 3. La bollitura quantistica | `carne += varza * 0x94D049BB133111EB`, `carne ^= carne >> 29`: la moltiplicazione e lo spostamento rendono il mescolamento non lineare. |
+| 4. Il collasso della sarma | `varza = rotire(varza, 31) ^ carne`; → `varza ^ rotire(carne, 23)`: dal cavolo e dalla carne esce un numero. |
+| 5. Il riscaldamento | Lo stato resta per il numero successivo. |
+
+`rotire(x, k)` (rotazione) sposta i bit di `x` di `k` posizioni a sinistra, e i bit che escono a sinistra rientrano a destra.
+
+**Come i numeri diventano un ordine.** Con il mescolamento di **Fisher–Yates**: per ogni posizione, dall’ultima alla seconda, si sceglie a caso uno dei giocatori rimasti e lo si mette lì. Ogni giocatore finisce in una sola posizione e, finché i numeri sono uniformi, ognuno dei n! ordini possibili ha la stessa probabilità.
+
+```python
+def shuffle(self, items):
+    for i in range(len(items) - 1, 0, -1):
+        j = self.randbelow(i + 1)          # un numero tra 0 e i
+        items[i], items[j] = items[j], items[i]
+```
+
+**Cosa cambia rispetto alla versione C++ originale.** Stesse costanti e stesse fasi, con due correzioni:
+
+- **Il seme** viene da `secrets.randbits(64)`, il generatore sicuro del sistema, non dall’orologio. Con l’orologio, chi sa a che ora è partita la partita potrebbe ricostruire l’ordine.
+- **Niente favoriti:** l’originale fa `next() % n`, che favorisce un po’ i numeri piccoli, perché 2⁶⁴ non è divisibile esattamente per `n`. Qui `randbelow(n)` scarta i numeri nella “coda” dell’intervallo ed estrae di nuovo (campionamento per rifiuto), quindi ogni valore ha esattamente la stessa probabilità.
+
+**Come sappiamo che funziona.** I test in `security_tests/test_dirty_santa.py` controllano tre cose:
+- con lo stesso seme, il generatore dà esattamente gli stessi numeri del programma C++ originale;
+- il mescolamento mantiene tutti i giocatori;
+- su 60.000 estrazioni con 3 giocatori, ognuno dei 6 ordini esce circa 10.000 volte.
+
+**Limiti.** È un generatore sperimentale, senza proprietà statistiche dimostrate, e non ha niente di quantistico in senso fisico. Non è adatto alla crittografia: i token del gioco usano `secrets`, non le sarmale. Per estrarre l’ordine a una festa è perfetto.
+
+> In randomness we trust, in sarmale we believe.
+
 ## Dati personali
 
 I dati personali vengono conservati solo finché servono:
@@ -259,6 +325,9 @@ Audit di sicurezza e robustezza (serve Postgres avviato):
 ```
 app/                 backend Flask: route, modelli, validazioni
 app/advent.py        calendario dell'Avvento: quale giorno è aperto, le route dei film
+app/dirty_santa.py   Dirty Santa: le route del gioco (ingresso, avvio, mosse, annullamento)
+app/dirty_engine.py  Dirty Santa: le regole, senza database
+app/sarmale.py       Quantum Sarmale RNG, che estrae l'ordine dei giocatori
 app/services/        invio delle email, estrazione, cancellazione dei dati personali
 email_worker.py      il processo che invia le email dalla coda
 advent_import.py     importa i film del calendario nel database

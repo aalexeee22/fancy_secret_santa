@@ -12,7 +12,10 @@ os.environ['RATELIMIT_ENABLED'] = '0'
 os.environ['FLASK_DEBUG'] = '0'
 
 from app import create_app, db
-from app.dirty_engine import PHASE_DONE, PHASE_FINAL, Move, RuleError, apply_move, awards, replay
+from app.dirty_engine import (
+    BLOCK_PROTECTED, BLOCK_STEAL_BACK, PHASE_DONE, PHASE_FINAL, Move, RuleError, apply_move, awards, replay,
+)
+from app.sarmale import QuantumSarmale
 from app.dirty_santa import utcnow
 from app.models import DirtyGame, DirtyMove, DirtyPlayer
 from app.services.dirty_cleanup import purge_dirty_games
@@ -21,8 +24,8 @@ from app.services.dirty_cleanup import purge_dirty_games
 class EngineTests(unittest.TestCase):
     """Regulile, fără server: ordinea e A=1, B=2, C=3."""
 
-    def play(self, moves, steal_limit=3, final_round=True, order=(1, 2, 3)):
-        return replay(order, [Move(seq=i + 1, **m) for i, m in enumerate(moves)], steal_limit, final_round)
+    def play(self, moves, steal_limit=3, final_round=True, order=(1, 2, 3), robbed_limit=None):
+        return replay(order, [Move(seq=i + 1, **m) for i, m in enumerate(moves)], steal_limit, final_round, robbed_limit)
 
     def refused(self, state, key, **move):
         before = (dict(state.holder), state.current)
@@ -49,22 +52,53 @@ class EngineTests(unittest.TestCase):
         # Cadourile n-au nume: sunt numerotate în ordinea în care au fost desfăcute.
         self.assertEqual([g.number for g in state.gifts.values()], [1, 2])
 
-    def test_steal_back_allowed_until_the_limit(self):
-        # Ioana și Andrei își fură același cadou înapoi până se blochează.
+    def test_no_immediate_steal_back_but_later_yes(self):
         state = self.play([
             dict(kind='open', actor_id=1),
             dict(kind='steal', actor_id=2, target_seq=1),
-            dict(kind='steal', actor_id=1, target_seq=1),
-        ], steal_limit=3)
-        self.assertEqual(state.gifts[1].holder_id, 1)
-        self.assertEqual(state.current, 2)
-        apply_move(state, Move(seq=4, kind='steal', actor_id=2, target_seq=1))
-        self.assertTrue(state.is_locked(state.gifts[1]))
+        ], order=(1, 2, 3, 4))
+        # 1 trage din nou, dar nu poate lua înapoi chiar cadoul care tocmai i-a fost furat.
         self.assertEqual(state.current, 1)
-        # Blocat la 3 furturi: Ioana nu-l mai poate lua, trebuie să deschidă altul.
-        self.refused(state, 'dirty_gift_locked', kind='steal', actor_id=1, target_seq=1)
-        apply_move(state, Move(seq=5, kind='open', actor_id=1))
-        self.assertEqual(state.current, 3)
+        self.assertEqual(state.block_reason(1), BLOCK_STEAL_BACK)
+        self.refused(state, 'dirty_no_steal_back', kind='steal', actor_id=1, target_seq=1)
+        apply_move(state, Move(seq=3, kind='open', actor_id=1))
+        # 3 îi fură lui 1 cadoul nou; acum 1 poate lua cadoul #1 de la 2.
+        apply_move(state, Move(seq=4, kind='steal', actor_id=3, target_seq=3))
+        self.assertEqual(state.current, 1)
+        self.assertEqual(state.block_reason(3), BLOCK_STEAL_BACK)
+        self.assertIsNone(state.block_reason(1))
+        apply_move(state, Move(seq=5, kind='steal', actor_id=1, target_seq=1))
+        # Iar 2, păgubit acum, nu-l poate lua înapoi imediat.
+        self.assertEqual(state.current, 2)
+        self.refused(state, 'dirty_no_steal_back', kind='steal', actor_id=2, target_seq=1)
+        apply_move(state, Move(seq=6, kind='open', actor_id=2))
+        self.assertEqual(state.current, 4)
+        self.assertIsNone(state.just_lost)
+
+    def test_player_protected_after_being_robbed_n_times(self):
+        state = self.play([
+            dict(kind='open', actor_id=1),
+            dict(kind='steal', actor_id=2, target_seq=1),
+            dict(kind='open', actor_id=1),
+        ], robbed_limit=1)
+        # 1 a fost furat o dată: cadoul lui nou e protejat.
+        self.assertTrue(state.is_protected(1))
+        self.assertEqual(state.block_reason(3), BLOCK_PROTECTED)
+        self.refused(state, 'dirty_player_protected', kind='steal', actor_id=3, target_seq=3)
+        apply_move(state, Move(seq=4, kind='steal', actor_id=3, target_seq=1))
+        self.assertTrue(state.is_protected(2))
+        apply_move(state, Move(seq=5, kind='open', actor_id=2))
+        # Ultima șansă: 1 poate lua doar de la cine nu e protejat.
+        self.assertEqual(state.phase, PHASE_FINAL)
+        self.assertEqual(state.stealable_ids(), [1])
+        self.assertEqual(state.block_reason(5), BLOCK_PROTECTED)
+
+    def test_without_robbed_limit_nobody_is_protected(self):
+        state = self.play([
+            dict(kind='open', actor_id=1),
+            dict(kind='steal', actor_id=2, target_seq=1),
+        ])
+        self.assertFalse(state.is_protected(1))
 
     def test_gift_locks_at_the_limit(self):
         state = self.play([
@@ -228,11 +262,15 @@ class ApiTests(unittest.TestCase):
         state = self.move(code, second, state['version'], kind='steal', gift_id=gift).json
         self.assertEqual(state['turn']['player_id'], order[0])
         self.assertEqual(state['moves'][-1]['victim_id'], order[0])
-        # Furtul înapoi e permis cât timp nu s-a atins limita.
+        # Furtul înapoi imediat e refuzat, iar telefonul află de ce.
+        self.assertEqual(next(g for g in state['gifts'] if g['id'] == gift)['block'], 'steal_back')
         back = self.move(code, first, state['version'], kind='steal', gift_id=gift)
-        self.assertEqual(back.status_code, 200)
-        state = self.move(code, second, back.json['version'], kind='open').json
+        self.assertEqual(back.status_code, 400)
+        state = self.move(code, first, state['version'], kind='open').json
         self.assertEqual(state['turn']['player_id'], order[2])
+        self.assertEqual(state['settings']['robbed_limit'], 3)
+        robbed = {p['id']: p['robbed'] for p in state['players']}
+        self.assertEqual(robbed[order[0]], 1)
 
         # Dublu-tap: a doua cerere cu aceeași versiune e refuzată.
         stale_version = state['version']
@@ -242,7 +280,7 @@ class ApiTests(unittest.TestCase):
 
         # Undo, apoi din nou.
         undone = self.client.post(f'/api/dirty/{code}/undo', json={'version': state['version']}, headers=host).json
-        self.assertEqual(len(undone['moves']), 4)
+        self.assertEqual(len(undone['moves']), 3)
         self.assertEqual(undone['turn']['player_id'], order[2])
         state = self.move(code, third, undone['version'], kind='open').json
         self.assertEqual(state['turn']['phase'], 'final')
@@ -252,7 +290,7 @@ class ApiTests(unittest.TestCase):
         self.assertTrue(state['moves'][-1]['by_host'])
         self.assertEqual(state['status'], 'finished')
         self.assertIsNotNone(state['finished_at'])
-        self.assertEqual(sorted(state['awards']['biggest_thief']), sorted([order[0], order[1]]))
+        self.assertEqual(state['awards']['biggest_thief'], [order[1]])
         self.assertEqual(self.move(code, first, state['version'], kind='keep').status_code, 409)
 
         # Undo după final redeschide jocul.
@@ -318,7 +356,8 @@ class ApiTests(unittest.TestCase):
         self.assertNotEqual(DirtyGame.query.one().host_token_hash, host['X-Host-Token'])
 
     def test_settings_are_validated(self):
-        for bad in ({'steal_limit': 0}, {'steal_limit': 6}, {'steal_limit': True}, {'final_round': 'da'}):
+        for bad in ({'steal_limit': 0}, {'steal_limit': 6}, {'steal_limit': True}, {'final_round': 'da'},
+                    {'robbed_limit': 0}, {'robbed_limit': 6}, {'robbed_limit': '2'}):
             self.assertEqual(self.client.post('/api/dirty', json=bad).status_code, 400, bad)
 
     def test_cleanup(self):
@@ -337,6 +376,41 @@ class ApiTests(unittest.TestCase):
         self.assertTrue(all(p.game_id == remaining for p in DirtyPlayer.query.all()))
         self.assertEqual(DirtyMove.query.filter(DirtyMove.game_id != remaining).count(), 0)
 
+
+
+
+class SarmaleTests(unittest.TestCase):
+    """Quantum Sarmale RNG: aceleași numere ca originalul în C++ și o ordine fără favoriți."""
+
+    def test_matches_the_cpp_original(self):
+        # Ieșirea programului C++ original pentru seed 12345.
+        rng = QuantumSarmale(12345)
+        self.assertEqual([rng.next() for _ in range(3)],
+                         [16370181443761977178, 12570657563806011659, 18380231453228994330])
+
+    def test_same_seed_same_order(self):
+        a, b = list(range(10)), list(range(10))
+        QuantumSarmale(7).shuffle(a)
+        QuantumSarmale(7).shuffle(b)
+        self.assertEqual(a, b)
+        self.assertEqual(sorted(a), list(range(10)))
+
+    def test_randbelow_stays_in_range(self):
+        rng = QuantumSarmale(1)
+        values = {rng.randbelow(3) for _ in range(500)}
+        self.assertEqual(values, {0, 1, 2})
+        self.assertTrue(all(1 <= rng.random(1, 6) <= 6 for _ in range(200)))
+
+    def test_every_order_is_about_equally_likely(self):
+        rng = QuantumSarmale(2026)
+        counts = {}
+        for _ in range(60000):
+            order = [1, 2, 3]
+            rng.shuffle(order)
+            counts[tuple(order)] = counts.get(tuple(order), 0) + 1
+        self.assertEqual(len(counts), 6)
+        for count in counts.values():
+            self.assertAlmostEqual(count, 10000, delta=500)
 
 if __name__ == '__main__':
     unittest.main()

@@ -86,6 +86,10 @@ export interface DirtyPlayer {
   gift_id: number | null;
   /** Adăugat de organizator, fără telefon: joacă organizatorul pentru el, de pe ecranul mare. */
   local: boolean;
+  /** De câte ori a fost furat. */
+  robbed: number;
+  /** A atins limita per persoană: nu se mai fură de la el. */
+  protected: boolean;
 }
 
 export interface DirtyGift {
@@ -98,6 +102,8 @@ export interface DirtyGift {
   /** furat runda asta: nu mai poate fi furat până nu se desface un cadou nou */
   /** jucătorul de la rând îl poate lua acum */
   can_take: boolean;
+  /** De ce nu-l poate lua cel de la rând (null = îl poate lua). */
+  block: 'own' | 'locked' | 'protected' | 'steal_back' | 'own_locked' | null;
 }
 
 export interface DirtyMove {
@@ -117,7 +123,7 @@ export interface DirtyGameState {
   created_at: string;
   started_at: string | null;
   finished_at: string | null;
-  settings: { steal_limit: number; final_round: boolean; budget: number | null };
+  settings: { steal_limit: number; robbed_limit: number | null; final_round: boolean; budget: number | null };
   is_host: boolean;
   me: number | null;
   players: DirtyPlayer[];
@@ -135,6 +141,7 @@ export interface DirtyGameInfo {
   player_count: number;
   budget: number | null;
   steal_limit: number;
+  robbed_limit: number | null;
 }
 
 export interface DirtyJoinResult {

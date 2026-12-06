@@ -2,7 +2,7 @@
 
 # 🎅🏻 Secret Santa
 
-Aplicație web pentru organizat un schimb de cadouri Secret Santa între prieteni, colegi sau familie, plus un calendar de advent cu filme de Crăciun.
+Aplicație web pentru organizat un schimb de cadouri Secret Santa între prieteni, colegi sau familie, plus un calendar de advent cu filme de Crăciun și jocul de petrecere Dirty Santa.
 
 - **Organizatorul** creează grupul și primește un link secret de admin, plus un link de invitație pentru ceilalți.
 - **Participanții** se înscriu cu nume, email și o listă de dorințe.
@@ -19,6 +19,7 @@ Emailurile pleacă direct din contul de **Gmail sau Yahoo** al organizatorului, 
 - 🧹 **Datele personale se șterg** după ce toți și-au primit emailul (vezi [Datele personale](#datele-personale)).
 - ⏳ **Link de admin care expiră** după ce toți și-au primit emailul.
 - 🎬 **Calendar de advent:** un film de Crăciun în spatele fiecărei ușițe, de pe 1 până pe 25 decembrie, plus o ușiță bonus pe 26 (vezi [Calendarul de advent](#calendarul-de-advent)).
+- 😈 **Dirty Santa:** joc de petrecere live, pe un ecran mare și pe telefoanele invitaților, în care cadourile se desfac și se fură (vezi [Dirty Santa](#dirty-santa)).
 - 🎄 **Două teme:** clasică (Moș Crăciun, globuri) și 🐱 cu pisici (pisici îmbrăcate în Moș și spiriduși, gheme de lână).
 - 🌍 **Cinci limbi:** engleză (implicit), română, franceză, turcă și italiană. Fiecare participant primește emailul în limba în care s-a înscris.
 - 📊 **Statistici** generale, fără date personale.
@@ -191,6 +192,71 @@ Fiecare film:
 
 Posterele sunt convertite în WebP (cel mult 400×600) și **salvate în baza de date**. După import, aplicația nu mai are nevoie de folderul `movies/`: îl poți șterge de pe server, iar pozele apar în continuare.
 
+## Dirty Santa
+
+Pagina `/dirty-santa` (😈 în meniu) e un joc de petrecere live: toată lumea e în aceeași cameră, cadourile se desfac și se fură, iar aplicația ține evidența.
+
+- **Ecranul mare** (televizor, proiector sau laptop) creează jocul și arată tot, cu animații. Nu e jucător: cine vrea să joace intră de pe telefon.
+- **Jucătorii** intră cu codul QR, cu linkul sau cu codul de 6 caractere și își scriu doar un nume sau un pseudonim. Fără conturi, fără emailuri.
+- **Fără telefon?** Organizatorul adaugă persoana direct de pe ecranul mare și joacă pentru ea când îi vine rândul.
+- **Cadourile n-au nume:** primesc un număr (#1, #2…) în ordinea deschiderii. Oamenii văd în cameră ce e; aplicația ține minte la cine e fiecare cadou și de câte ori a fost furat.
+- **Dispozitivul ține minte jocul:** după refresh, telefonul revine unde era. După start nu mai intră nimeni nou, iar după final telefonul poate intra în alt joc.
+- **Se șterge singur:** jocurile terminate după 24 de ore, cele abandonate după 48 de ore fără activitate.
+
+### Regulile
+
+1. Ordinea jucătorilor se trage la start, pe server, cu Quantum Sarmale RNG (vezi mai jos).
+2. Când e rândul lui, jucătorul deschide un cadou nou sau fură unul deja desfăcut.
+3. Cel păgubit trage imediat, dar **nu poate lua înapoi chiar cadoul care tocmai i-a fost luat**. Dacă mai târziu e furat din nou, poate lua orice cadou, inclusiv pe acela.
+4. Lanțul de furturi se termină când cineva deschide un cadou nou. Apoi urmează următorul jucător din ordine.
+5. **Limita per cadou** (1–5, implicit 3): după atâtea furturi, cadoul se blochează 🔒 la cine îl are.
+6. **Limita per persoană** (1–5, implicit 3): cine a fost furat de atâtea ori e protejat 🛡️ și nu se mai fură de la el.
+7. **Ultima șansă** (opțională): când toată lumea are un cadou, primul jucător poate face schimb cu un cadou neblocat al cuiva neprotejat sau poate rămâne cu al lui.
+8. La final apar premiile: cel mai mare hoț, cel mai râvnit cadou și ghinionistul serii.
+
+Organizatorul poate anula ultima mutare (↩️) și poate reconecta un jucător care și-a schimbat telefonul. Serverul verifică fiecare mutare; telefoanele doar afișează și trimit.
+
+### Quantum Sarmale RNG
+
+<p align="center"><img src="frontend/src/assets/sarma.svg" alt="Sarma" width="180"></p>
+
+Ordinea jucătorilor se trage cu **Quantum Sarmale RNG** (`app/sarmale.py`), un generator pseudoaleatoriu inventat, inspirat de teoria haosului, de operațiile pe biți și de bucătăria românească. Starea lui internă are 128 de biți, în două jumătăți de câte 64: `varza` și `carne`.
+
+**Cum produce un număr.** Toate operațiile sunt pe 64 de biți; ce depășește se pierde.
+
+| Etapă | Ce face |
+|---|---|
+| 1. Umplutura | O singură dată, la pornire: `varza = seed ^ 0x9E3779B97F4A7C15`, `carne = seed ^ 0xBF58476D1CE4E5B9`. |
+| 2. Împachetarea | `varza ^= rotire(carne, 17)`: biții cărnii, rotiți cu 17 poziții, se amestecă în varză prin XOR. |
+| 3. Fierberea cuantică | `carne += varza * 0x94D049BB133111EB`, `carne ^= carne >> 29`: înmulțirea și deplasarea fac amestecul neliniar. |
+| 4. Colapsul sarmalei | `varza = rotire(varza, 31) ^ carne`; → `varza ^ rotire(carne, 23)`: din varză și carne iese numărul. |
+| 5. Reîncălzirea | Starea rămâne pentru numărul următor. |
+
+`rotire(x, k)` mută biții lui `x` cu `k` poziții la stânga, iar biții care ies pe stânga intră înapoi pe dreapta.
+
+**Cum devin numerele o ordine.** Cu amestecul **Fisher–Yates**: pentru fiecare poziție, de la ultima până la a doua, se alege la întâmplare unul dintre jucătorii rămași și se pune acolo. Fiecare jucător ajunge pe o singură poziție și, dacă numerele sunt uniforme, fiecare dintre cele n! ordini posibile are aceeași șansă.
+
+```python
+def shuffle(self, items):
+    for i in range(len(items) - 1, 0, -1):
+        j = self.randbelow(i + 1)          # un număr între 0 și i
+        items[i], items[j] = items[j], items[i]
+```
+
+**Ce diferă față de varianta originală în C++.** Constantele și etapele sunt aceleași, cu două corecturi:
+
+- **Seed-ul** vine din `secrets.randbits(64)`, generatorul sigur al sistemului, nu din ceas. Cu ceasul, cine știe ora la care a pornit jocul ar putea reface ordinea.
+- **Fără favoriți:** originalul face `next() % n`, care favorizează puțin numerele mici, pentru că 2⁶⁴ nu se împarte exact la `n`. Aici, `randbelow(n)` aruncă numerele din „coada” intervalului și mai trage o dată (eșantionare cu respingere), deci fiecare valoare are exact aceeași șansă.
+
+**De unde știm că merge.** Testele din `security_tests/test_dirty_santa.py` verifică trei lucruri:
+- pentru același seed, generatorul dă exact aceleași numere ca programul C++ original;
+- amestecul păstrează toți jucătorii;
+- din 60 000 de trageri cu 3 jucători, fiecare dintre cele 6 ordini iese de aproximativ 10 000 de ori.
+
+**Limite.** E un generator experimental, fără proprietăți statistice demonstrate, și nu e cuantic în sens fizic. Nu e potrivit pentru criptografie: tokenurile jocului folosesc `secrets`, nu sarmalele. Pentru tras ordinea la o petrecere e perfect.
+
+> In randomness we trust, in sarmale we believe.
+
 ## Datele personale
 
 Datele personale se păstrează doar cât e nevoie de ele:
@@ -259,6 +325,9 @@ Auditurile de securitate și robustețe (au nevoie de Postgres pornit):
 ```
 app/                 backend Flask: rute, modele, validări
 app/advent.py        calendarul de advent: ce zi e deschisă, rutele pentru filme
+app/dirty_santa.py   Dirty Santa: rutele jocului (intrare, start, mutări, undo)
+app/dirty_engine.py  Dirty Santa: regulile, fără bază de date
+app/sarmale.py       Quantum Sarmale RNG, care trage ordinea jucătorilor
 app/services/        trimiterea emailurilor, tragerea, ștergerea datelor personale
 email_worker.py      procesul care trimite emailurile din coadă
 advent_import.py     importă filmele calendarului în baza de date

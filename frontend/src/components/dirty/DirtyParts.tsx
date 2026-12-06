@@ -4,6 +4,7 @@ import type { DirtyGameState, DirtyGift, DirtyMoveKind } from '../../types';
 import { useI18n } from '../../i18n/i18nContext';
 import { giftOf, nicknameOf } from '../../dirty/helpers';
 import ThiefCharacter from './ThiefCharacter';
+import SarmaIcon from './SarmaIcon';
 
 export type SendMove = (move: { kind: DirtyMoveKind; gift_id?: number }) => Promise<boolean>;
 
@@ -59,8 +60,9 @@ export function ActionPanel({ game, actorId, send, busy }: {
   const giftRow = (gift: DirtyGift, action: 'steal' | 'final_swap') => {
     const holder = nicknameOf(game, gift.holder_id);
     let control;
-    if (gift.locked) control = <span className="dirty-tag dirty-tag--locked">🔒 {td.locked}</span>;
-    else if (!gift.can_take) control = <span className="dirty-tag dirty-tag--locked">🔒 {td.locked}</span>;
+    if (gift.block === 'protected') control = <span className="dirty-tag dirty-tag--locked">🛡️ {td.blockProtected}</span>;
+    else if (gift.block === 'steal_back') control = <span className="dirty-tag">↩️ {td.blockStealBack}</span>;
+    else if (gift.locked || !gift.can_take) control = <span className="dirty-tag dirty-tag--locked">🔒 {td.locked}</span>;
     else {
       // Fără „Sigur?”: dacă a apăsat, vrea să fure. O greșeală se repară cu „Anulează” de pe ecranul mare.
       control = (
@@ -187,6 +189,33 @@ export function Results({ game, big = false }: { game: DirtyGameState; big?: boo
           );
         })}
       </ul>
+    </section>
+  );
+}
+
+/** 🛡️ lângă numele celui care a fost furat de prea multe ori. */
+export function ProtectedMark({ robbed }: { robbed: number }) {
+  const { t } = useI18n();
+  return <span className="dirty-local" title={t.dirty.protectedTitle(robbed)} aria-label={t.dirty.protectedTitle(robbed)}>🛡️</span>;
+}
+
+/** Regulile jocului cu setările alese de organizator, și cum se trage ordinea. */
+export function RulesCard({ game }: { game: DirtyGameState }) {
+  const { t } = useI18n();
+  const td = t.dirty;
+  const { steal_limit: steal, robbed_limit: robbed, final_round: final } = game.settings;
+  return (
+    <section className="dirty-card dirty-rules">
+      <h3>📜 {td.rulesTitle}</h3>
+      <ul>{td.rules(steal, robbed, final).map(rule => <li key={rule}>{rule}</li>)}</ul>
+      <details className="dirty-sarmale">
+        <summary><SarmaIcon /> {td.sarmaleTitle}</summary>
+        <p>{td.sarmaleIntro}</p>
+        <ol>{td.sarmaleSteps.map(step => <li key={step}>{step}</li>)}</ol>
+        <p>{td.sarmaleShuffle}</p>
+        <p className="dirty-muted">{td.sarmaleNote}</p>
+        <p className="dirty-sarmale__motto">„{td.sarmaleMotto}”</p>
+      </details>
     </section>
   );
 }

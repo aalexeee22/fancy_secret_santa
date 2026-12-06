@@ -2,7 +2,7 @@
 
 # 🎅🏻 Secret Santa
 
-Arkadaşlar, iş arkadaşları veya aile arasında Secret Santa (Yılbaşı Hediyeleşmesi) düzenlemek için bir web uygulaması. Ayrıca Noel filmlerinden oluşan bir advent takvimi içerir.
+Arkadaşlar, iş arkadaşları veya aile arasında Secret Santa (Yılbaşı Hediyeleşmesi) düzenlemek için bir web uygulaması. Ayrıca Noel filmlerinden oluşan bir advent takvimi ve Dirty Santa parti oyunu içerir.
 
 - **Organizatör** grubu oluşturur; gizli bir yönetici bağlantısı ve diğerleri için bir davet bağlantısı alır.
 - **Katılımcılar** adları, e-postaları ve bir dilek listesiyle kaydolur.
@@ -19,6 +19,7 @@ E-postalar, bir uygulama şifresi (App Password) ile doğrudan organizatörün *
 - 🧹 **Kişisel veriler silinir:** herkes e-postasını aldıktan sonra (bkz. [Kişisel veriler](#kişisel-veriler)).
 - ⏳ **Yönetici bağlantısının süresi dolar:** herkes e-postasını aldıktan sonra.
 - 🎬 **Advent takvimi:** 1–25 Aralık arasında her kapının arkasında bir Noel filmi, ayrıca 26'sında bir bonus kapı (bkz. [Advent takvimi](#advent-takvimi)).
+- 😈 **Dirty Santa:** büyük bir ekranda ve misafirlerin telefonlarında oynanan, hediyelerin açılıp çalındığı canlı bir parti oyunu (bkz. [Dirty Santa](#dirty-santa)).
 - 🎄 **İki tema:** klasik (Noel Baba, süsler) ve 🐱 kediler (Noel Baba ve elf kılığında kediler, yün yumakları).
 - 🌍 **Beş dil:** İngilizce (varsayılan), Romence, Fransızca, Türkçe ve İtalyanca. Her katılımcı e-postasını kaydolduğu dilde alır.
 - 📊 Kişisel veri içermeyen genel **istatistikler**.
@@ -191,6 +192,71 @@ Her kayıt:
 
 Afişler WebP'ye dönüştürülür (en fazla 400×600) ve **veritabanında saklanır**. Aktarımdan sonra uygulamanın `movies/` klasörüne ihtiyacı kalmaz: onu sunucudan silebilirsiniz, afişler görünmeye devam eder.
 
+## Dirty Santa
+
+`/dirty-santa` sayfası (menüde 😈) canlı bir parti oyunudur: herkes aynı odadadır, hediyeler açılır ve çalınır, uygulama da kaydını tutar.
+
+- **Büyük ekran** (televizyon, projektör veya dizüstü bilgisayar) oyunu oluşturur ve her şeyi animasyonlarla gösterir. Oyuncu değildir: oynamak isteyen telefonundan katılır.
+- **Oyuncular** QR kod, bağlantı veya 6 karakterlik kodla katılır ve yalnızca bir ad ya da takma ad yazar. Hesap yok, e-posta yok.
+- **Telefonu yok mu?** Organizatör kişiyi doğrudan büyük ekrandan ekler ve sırası geldiğinde onun yerine oynar.
+- **Hediyelerin adı yoktur:** açılma sırasına göre bir numara alırlar (#1, #2…). İnsanlar ne olduğunu odada görür; uygulama her hediyenin kimde olduğunu ve kaç kez çalındığını hatırlar.
+- **Cihaz oyunu hatırlar:** sayfa yenilenince telefon kaldığı yere döner. Başladıktan sonra kimse yeni katılamaz, bitince de telefon başka bir oyuna katılabilir.
+- **Kendiliğinden silinir:** biten oyunlar 24 saat sonra, terk edilenler 48 saat hareketsizlikten sonra.
+
+### Kurallar
+
+1. Oyuncu sırası başlangıçta sunucuda Quantum Sarmale RNG ile belirlenir (aşağıya bakın).
+2. Sırası gelen oyuncu yeni bir hediye açar ya da açılmış bir hediyeyi çalar.
+3. Soyulan kişi hemen oynar ama **az önce elinden alınan hediyeyi geri alamaz**. Daha sonra yeniden soyulursa, o hediye dahil istediği hediyeyi alabilir.
+4. Çalma zinciri biri yeni bir hediye açınca biter. Ardından sıradaki oyuncu oynar.
+5. **Hediye başı sınır** (1–5, varsayılan 3): bu kadar çalındıktan sonra hediye, kimdeyse onda kilitlenir 🔒.
+6. **Kişi başı sınır** (1–5, varsayılan 3): bu kadar kez soyulan kişi korunur 🛡️ ve ondan artık hediye çalınamaz.
+7. **Son şans** (isteğe bağlı): herkesin bir hediyesi olunca ilk oyuncu, korunmayan birinin kilitli olmayan hediyesiyle takas yapabilir ya da kendi hediyesini tutabilir.
+8. Sonunda ödüller gelir: en büyük hırsız, en çok istenen hediye ve gecenin şanssızı.
+
+Organizatör son hamleyi geri alabilir (↩️) ve telefonunu değiştiren bir oyuncuyu yeniden bağlayabilir. Sunucu her hamleyi denetler; telefonlar yalnızca gösterir ve gönderir.
+
+### Quantum Sarmale RNG
+
+<p align="center"><img src="frontend/src/assets/sarma.svg" alt="Sarma" width="180"></p>
+
+Oyuncu sırası **Quantum Sarmale RNG** (`app/sarmale.py`) ile belirlenir: kaos teorisinden, bit işlemlerinden ve Romen mutfağından (sarmale, lahana sarmasıdır) esinlenen, icat edilmiş bir sözde rastgele sayı üreteci. İç durumu 128 bittir ve 64 bitlik iki yarıdan oluşur: `varza` (lahana) ve `carne` (et).
+
+**Bir sayıyı nasıl üretir?** Tüm işlemler 64 bit üzerindedir; taşan kısım atılır.
+
+| Adım | Ne yapar |
+|---|---|
+| 1. İç harç | Yalnızca bir kez, başlangıçta: `varza = seed ^ 0x9E3779B97F4A7C15`, `carne = seed ^ 0xBF58476D1CE4E5B9`. |
+| 2. Sarma | `varza ^= rotire(carne, 17)`: etin bitleri 17 basamak döndürülüp XOR ile lahanaya karıştırılır. |
+| 3. Kuantum kaynatma | `carne += varza * 0x94D049BB133111EB`, `carne ^= carne >> 29`: çarpma ve kaydırma karışımı doğrusal olmaktan çıkarır. |
+| 4. Sarmanın çöküşü | `varza = rotire(varza, 31) ^ carne`; → `varza ^ rotire(carne, 23)`: lahana ve etten bir sayı çıkar. |
+| 5. Isıtma | Durum bir sonraki sayı için saklanır. |
+
+`rotire(x, k)` (döndürme), `x`'in bitlerini `k` basamak sola kaydırır; soldan taşan bitler sağdan geri girer.
+
+**Sayılar nasıl sıraya dönüşür?** **Fisher–Yates** karıştırmasıyla: sondan ikinciye kadar her konum için kalan oyunculardan biri rastgele seçilip oraya konur. Her oyuncu tek bir konuma düşer ve sayılar düzgün dağıldığı sürece n! olası sıralamanın her birinin şansı eşittir.
+
+```python
+def shuffle(self, items):
+    for i in range(len(items) - 1, 0, -1):
+        j = self.randbelow(i + 1)          # 0 ile i arasında bir sayı
+        items[i], items[j] = items[j], items[i]
+```
+
+**Orijinal C++ sürümünden farkı.** Sabitler ve adımlar aynıdır, iki düzeltme vardır:
+
+- **Tohum** saatten değil, sistemin güvenli üreteci `secrets.randbits(64)`'ten gelir. Saat kullanılsaydı, oyunun ne zaman başladığını bilen biri sırayı yeniden oluşturabilirdi.
+- **Kayırma yok:** orijinal `next() % n` kullanır; 2⁶⁴ `n`'ye tam bölünmediği için bu, küçük sayıları biraz kayırır. Burada `randbelow(n)` aralığın "kuyruğundaki" sayıları atıp yeniden çeker (reddetme örneklemesi), böylece her değerin şansı tam olarak eşittir.
+
+**Çalıştığını nereden biliyoruz?** `security_tests/test_dirty_santa.py` içindeki testler üç şeyi denetler:
+- aynı tohumla üreteç, orijinal C++ programıyla tamamen aynı sayıları verir;
+- karıştırma tüm oyuncuları korur;
+- 3 oyunculu 60.000 çekilişte 6 sıralamanın her biri yaklaşık 10.000 kez çıkar.
+
+**Sınırlar.** Kanıtlanmış istatistiksel özellikleri olmayan deneysel bir üreteçtir ve fiziksel anlamda kuantum değildir. Kriptografi için uygun değildir: oyunun tokenları sarmale değil, `secrets` kullanır. Bir partide sırayı belirlemek için mükemmeldir.
+
+> In randomness we trust, in sarmale we believe.
+
 ## Kişisel veriler
 
 Kişisel veriler yalnızca gerektiği sürece saklanır:
@@ -259,6 +325,9 @@ Güvenlik ve dayanıklılık denetimleri (Postgres'in çalışıyor olması gere
 ```
 app/                 Flask backend: rotalar, modeller, doğrulamalar
 app/advent.py        advent takvimi: hangi günün açık olduğu, film rotaları
+app/dirty_santa.py   Dirty Santa: oyun rotaları (katılma, başlatma, hamleler, geri alma)
+app/dirty_engine.py  Dirty Santa: veritabanı olmadan kurallar
+app/sarmale.py       oyuncu sırasını belirleyen Quantum Sarmale RNG
 app/services/        e-posta gönderimi, çekiliş, kişisel verilerin silinmesi
 email_worker.py      kuyruktaki e-postaları gönderen süreç
 advent_import.py     takvim filmlerini veritabanına aktarır

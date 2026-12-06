@@ -2,7 +2,7 @@
 
 # 🎅🏻 Secret Santa
 
-A web app for organising a Secret Santa gift exchange between friends, colleagues or family, plus a Christmas movie advent calendar.
+A web app for organising a Secret Santa gift exchange between friends, colleagues or family, plus a Christmas movie advent calendar and the Dirty Santa party game.
 
 - **The organiser** creates the group and gets a secret admin link, plus an invitation link for everyone else.
 - **Participants** sign up with their name, email and a wishlist.
@@ -19,6 +19,7 @@ Emails are sent straight from the organiser's **Gmail or Yahoo** account, using 
 - 🧹 **Personal data is erased** once everyone has received their email (see [Privacy](#privacy)).
 - ⏳ **The admin link expires** once everyone has received their email.
 - 🎬 **Advent calendar:** a Christmas movie behind each door, from 1 to 25 December, plus a bonus door on the 26th (see [Advent calendar](#advent-calendar)).
+- 😈 **Dirty Santa:** a live party game on a big screen and the guests’ phones, where gifts get unwrapped and stolen (see [Dirty Santa](#dirty-santa)).
 - 🎄 **Two themes:** classic (Santa, baubles) and 🐱 cats (cats dressed as Santa and elves, balls of yarn).
 - 🌍 **Five languages:** English (default), Romanian, French, Turkish and Italian. Each participant gets their email in the language they signed up in.
 - 📊 **Statistics** in aggregate, with no personal data.
@@ -191,6 +192,71 @@ Each entry:
 
 Posters are converted to WebP (at most 400×600) and **stored in the database**. After the import, the app no longer needs the `movies/` folder: you can delete it from the server, and the posters still show.
 
+## Dirty Santa
+
+The `/dirty-santa` page (😈 in the menu) is a live party game: everyone is in the same room, gifts get unwrapped and stolen, and the app keeps track.
+
+- **The big screen** (TV, projector or laptop) creates the game and shows everything, with animations. It isn’t a player: anyone who wants to play joins from their phone.
+- **Players** join with the QR code, the link or the 6-character code, and only type a name or nickname. No accounts, no emails.
+- **No phone?** The host adds the person straight from the big screen and plays for them when it’s their turn.
+- **Gifts have no names:** they get a number (#1, #2…) in the order they’re opened. People see what’s inside in the room; the app remembers who holds each gift and how many times it was stolen.
+- **The device remembers the game:** after a refresh, the phone goes back where it was. Nobody new can join after the start, and after the end the phone can join another game.
+- **It deletes itself:** finished games after 24 hours, abandoned ones after 48 hours without activity.
+
+### Rules
+
+1. The player order is drawn at the start, on the server, with Quantum Sarmale RNG (see below).
+2. On their turn, a player opens a new gift or steals one that’s already open.
+3. Whoever gets robbed plays right away, but **can’t take back the gift that was just taken from them**. If they get robbed again later, they can take any gift, including that one.
+4. The chain of steals ends when someone opens a new gift. Then the next player in the order goes.
+5. **Per-gift limit** (1–5, default 3): after that many steals, the gift locks 🔒 with whoever holds it.
+6. **Per-person limit** (1–5, default 3): anyone robbed that many times is protected 🛡️ and nobody can steal from them anymore.
+7. **Last chance** (optional): once everyone has a gift, the first player can swap for an unlocked gift held by someone who isn’t protected, or keep their own.
+8. At the end come the awards: biggest thief, most wanted gift and unluckiest of the night.
+
+The host can undo the last move (↩️) and reconnect a player who switched phones. The server checks every move; the phones only display and send.
+
+### Quantum Sarmale RNG
+
+<p align="center"><img src="frontend/src/assets/sarma.svg" alt="Sarma" width="180"></p>
+
+The player order is drawn with **Quantum Sarmale RNG** (`app/sarmale.py`), an invented pseudo-random generator inspired by chaos theory, bitwise operations and Romanian cooking (sarmale are cabbage rolls). Its internal state has 128 bits, in two 64-bit halves: `varza` (cabbage) and `carne` (meat).
+
+**How it makes a number.** Every operation is on 64 bits; anything that overflows is dropped.
+
+| Step | What it does |
+|---|---|
+| 1. The filling | Once, at the start: `varza = seed ^ 0x9E3779B97F4A7C15`, `carne = seed ^ 0xBF58476D1CE4E5B9`. |
+| 2. The wrapping | `varza ^= rotire(carne, 17)`: the meat’s bits, rotated by 17 places, are mixed into the cabbage with XOR. |
+| 3. Quantum boiling | `carne += varza * 0x94D049BB133111EB`, `carne ^= carne >> 29`: the multiplication and the shift make the mix non-linear. |
+| 4. The sarma collapse | `varza = rotire(varza, 31) ^ carne`; → `varza ^ rotire(carne, 23)`: a number comes out of the cabbage and the meat. |
+| 5. Reheating | The state stays for the next number. |
+
+`rotire(x, k)` (rotate) shifts the bits of `x` left by `k` places, and the bits that fall off the left come back in on the right.
+
+**How the numbers become an order.** With the **Fisher–Yates** shuffle: for every position, from the last down to the second, one of the remaining players is picked at random and put there. Every player lands in exactly one position and, as long as the numbers are uniform, each of the n! possible orders is equally likely.
+
+```python
+def shuffle(self, items):
+    for i in range(len(items) - 1, 0, -1):
+        j = self.randbelow(i + 1)          # a number from 0 to i
+        items[i], items[j] = items[j], items[i]
+```
+
+**What differs from the original C++ version.** Same constants and same steps, with two fixes:
+
+- **The seed** comes from `secrets.randbits(64)`, the system’s secure generator, not from the clock. With the clock, anyone who knows when the game started could rebuild the order.
+- **No favourites:** the original does `next() % n`, which slightly favours small numbers, because 2⁶⁴ isn’t evenly divisible by `n`. Here, `randbelow(n)` throws away the numbers in the “tail” of the range and draws again (rejection sampling), so every value has exactly the same chance.
+
+**How we know it works.** The tests in `security_tests/test_dirty_santa.py` check three things:
+- for the same seed, the generator returns exactly the same numbers as the original C++ program;
+- the shuffle keeps every player;
+- over 60,000 draws with 3 players, each of the 6 orders comes up about 10,000 times.
+
+**Limits.** It’s an experimental generator with no proven statistical properties, and it isn’t quantum in any physical sense. It isn’t fit for cryptography: the game’s tokens use `secrets`, not sarmale. For drawing the order at a party, it’s perfect.
+
+> In randomness we trust, in sarmale we believe.
+
 ## Privacy
 
 Personal data is kept only as long as it is needed:
@@ -259,6 +325,9 @@ Security and robustness audits (need Postgres running):
 ```
 app/                 Flask backend: routes, models, validation
 app/advent.py        advent calendar: which day is open, the movie routes
+app/dirty_santa.py   Dirty Santa: the game routes (join, start, moves, undo)
+app/dirty_engine.py  Dirty Santa: the rules, without a database
+app/sarmale.py       Quantum Sarmale RNG, which draws the player order
 app/services/        sending emails, the draw, erasing personal data
 email_worker.py      the process that sends emails from the queue
 advent_import.py     imports the advent movies into the database

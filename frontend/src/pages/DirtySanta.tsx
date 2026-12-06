@@ -16,6 +16,7 @@ export default function DirtySanta() {
   const [current] = useState(() => readCurrentGame());
   const [code, setCode] = useState('');
   const [stealLimit, setStealLimit] = useState(3);
+  const [robbedLimit, setRobbedLimit] = useState(3);
   const [finalRound, setFinalRound] = useState(true);
   const [budget, setBudget] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
@@ -28,7 +29,7 @@ export default function DirtySanta() {
   const create = async () => {
     setCreating(true);
     try {
-      const result = await createDirtyGame({ steal_limit: stealLimit, final_round: finalRound, budget: budget ?? undefined });
+      const result = await createDirtyGame({ steal_limit: stealLimit, robbed_limit: robbedLimit, final_round: finalRound, budget: budget ?? undefined });
       saveStoredGame(result.code, { hostToken: result.host_token });
       setCurrentGame(result.code);
       navigate(`/dirty-santa/${result.code}`);
@@ -85,6 +86,9 @@ export default function DirtySanta() {
           <label className="dirty-label" htmlFor="dirty-steal-limit">{td.stealLimit}</label>
           <InputNumber id="dirty-steal-limit" size="large" min={1} max={5} value={stealLimit} onChange={v => setStealLimit(v ?? 3)} style={{ width: '100%' }} />
           <p className="dirty-help">{td.stealLimitHelp}</p>
+          <label className="dirty-label" htmlFor="dirty-robbed-limit">{td.robbedLimit}</label>
+          <InputNumber id="dirty-robbed-limit" size="large" min={1} max={5} value={robbedLimit} onChange={v => setRobbedLimit(v ?? 3)} style={{ width: '100%' }} />
+          <p className="dirty-help">{td.robbedLimitHelp}</p>
           <label className="dirty-switch">
             <Switch checked={finalRound} onChange={setFinalRound} />
             <span>{td.finalRound}</span>

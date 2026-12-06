@@ -125,6 +125,7 @@ def create_app():
             ('santa_groups', 'used_email', 'BOOLEAN'),
             ('santa_groups', 'personal_data_erased_at', 'TIMESTAMP'),
             ('dirty_players', 'added_by_host', 'BOOLEAN'),
+            ('dirty_games', 'robbed_limit', 'INTEGER'),
         ):
             if column not in {c['name'] for c in inspect(db.engine).get_columns(table)}:
                 db.session.execute(text(f'ALTER TABLE {table} ADD COLUMN {optional}{column} {sql_type}'))

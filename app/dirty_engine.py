@@ -12,14 +12,28 @@ Mutările:
 
 Un cadou e identificat prin `seq`-ul mutării `open` care l-a desfăcut.
 
-Un cadou se poate fura oricând (chiar și înapoi, imediat) până atinge limita de
-furturi. Jocul se termină sigur: fiecare furt apropie un cadou de blocare.
+Restricții la furt:
+- cadoul se blochează după `steal_limit` furturi;
+- cine a fost furat de `robbed_limit` ori e protejat: nu se mai fură de la el;
+- păgubitul nu poate lua înapoi imediat cadoul care tocmai i-a fost luat. Dacă
+  e furat din nou mai târziu, poate lua orice cadou, inclusiv pe acela.
+Jocul se termină sigur: fiecare furt apropie un cadou de blocare.
 """
 from dataclasses import dataclass, field
 
 MIN_STEAL_LIMIT = 1
 MAX_STEAL_LIMIT = 5
 DEFAULT_STEAL_LIMIT = 3
+MIN_ROBBED_LIMIT = 1
+MAX_ROBBED_LIMIT = 5
+DEFAULT_ROBBED_LIMIT = 3
+
+# De ce nu poate fi luat un cadou de jucătorul de la rând (None = se poate).
+BLOCK_OWN = 'own'
+BLOCK_LOCKED = 'locked'            # cadoul a atins limita de furturi
+BLOCK_PROTECTED = 'protected'      # cine îl are a fost furat de prea multe ori
+BLOCK_STEAL_BACK = 'steal_back'    # tocmai i-a fost luat jucătorului de la rând
+BLOCK_OWN_LOCKED = 'own_locked'    # ultima șansă: propriul cadou e blocat, nu se poate schimba
 
 PHASE_MAIN = 'main'
 PHASE_FINAL = 'final'
@@ -56,11 +70,13 @@ class GameState:
     order: list[int]
     steal_limit: int
     final_round: bool
+    robbed_limit: int | None = None  # None: jocuri vechi, fără limită per persoană
     gifts: dict[int, Gift] = field(default_factory=dict)
     holder: dict[int, int] = field(default_factory=dict)  # jucător -> cadou
     current: int | None = None
     phase: str = PHASE_MAIN
     next_index: int = 1  # următorul jucător din ordine care n-a avut încă rândul
+    just_lost: int | None = None  # cadoul tocmai furat de la jucătorul de la rând
     # Pentru istoric și premii.
     victims: dict[int, int] = field(default_factory=dict)  # seq furt -> păgubit
     steals_by: dict[int, int] = field(default_factory=dict)
@@ -81,23 +97,36 @@ class GameState:
     def is_locked(self, gift):
         return gift.steals >= self.steal_limit
 
+    def is_protected(self, player_id):
+        return self.robbed_limit is not None and self.robbed.get(player_id, 0) >= self.robbed_limit
+
+    def block_reason(self, gift_id):
+        """De ce nu poate lua jucătorul de la rând cadoul; None dacă îl poate lua."""
+        gift = self.gifts.get(gift_id)
+        if gift is None or self.current is None or self.phase == PHASE_DONE:
+            return BLOCK_LOCKED
+        if gift.holder_id == self.current:
+            return BLOCK_OWN
+        if self.is_locked(gift):
+            return BLOCK_LOCKED
+        if self.is_protected(gift.holder_id):
+            return BLOCK_PROTECTED
+        if self.phase == PHASE_MAIN and gift_id == self.just_lost:
+            return BLOCK_STEAL_BACK
+        if self.phase == PHASE_FINAL and self.is_locked(self.gifts[self.holder[self.current]]):
+            return BLOCK_OWN_LOCKED
+        return None
+
     def can_steal(self, gift_id):
         """Dacă jucătorul de la rând poate lua cadoul (furt sau schimb la ultima șansă)."""
-        gift = self.gifts.get(gift_id)
-        if gift is None or self.current is None or gift.holder_id == self.current or self.is_locked(gift):
-            return False
-        if self.phase == PHASE_MAIN:
-            return True
-        if self.phase == PHASE_FINAL:
-            own = self.gifts[self.holder[self.current]]
-            return not self.is_locked(own)
-        return False
+        return self.block_reason(gift_id) is None
 
     def stealable_ids(self):
         return [gid for gid in self.gifts if self.can_steal(gid)]
 
 
 def _advance_after_open(state):
+    state.just_lost = None
     if state.next_index < len(state.order):
         state.current = state.order[state.next_index]
         state.next_index += 1
@@ -149,11 +178,14 @@ def apply_move(state, move):
         gift = state.gifts.get(move.target_seq)
         if gift is None:
             raise RuleError('dirty_gift_not_found')
-        if gift.holder_id == state.current:
+        reason = state.block_reason(gift.id)
+        if reason == BLOCK_OWN:
             raise RuleError('dirty_invalid_move')
-        if state.is_locked(gift):
-            raise RuleError('dirty_gift_locked')
-        if not state.can_steal(gift.id):
+        if reason == BLOCK_PROTECTED:
+            raise RuleError('dirty_player_protected')
+        if reason == BLOCK_STEAL_BACK:
+            raise RuleError('dirty_no_steal_back')
+        if reason is not None:
             raise RuleError('dirty_gift_locked')
 
         if move.kind == 'steal':
@@ -161,6 +193,7 @@ def apply_move(state, move):
             del state.holder[victim]
             state.victims[move.seq] = victim
             state.current = victim
+            state.just_lost = gift.id
             return
 
         # Ultima șansă: schimb direct, fără un lanț nou.
@@ -183,9 +216,9 @@ def apply_move(state, move):
     raise RuleError('dirty_invalid_move')
 
 
-def replay(order, moves, steal_limit=DEFAULT_STEAL_LIMIT, final_round=True):
+def replay(order, moves, steal_limit=DEFAULT_STEAL_LIMIT, final_round=True, robbed_limit=None):
     """Starea după toate mutările salvate. Mutările salvate au trecut deja de validare."""
-    state = GameState(order=list(order), steal_limit=steal_limit, final_round=final_round)
+    state = GameState(order=list(order), steal_limit=steal_limit, final_round=final_round, robbed_limit=robbed_limit)
     state.current = state.order[0] if state.order else None
     for move in moves:
         apply_move(state, move)

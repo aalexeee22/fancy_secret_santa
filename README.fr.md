@@ -2,7 +2,7 @@
 
 # 🎅🏻 Secret Santa
 
-Une application web pour organiser un échange de cadeaux Secret Santa entre amis, collègues ou en famille, avec en plus un calendrier de l'Avent de films de Noël.
+Une application web pour organiser un échange de cadeaux Secret Santa entre amis, collègues ou en famille, avec en plus un calendrier de l'Avent de films de Noël et le jeu de soirée Dirty Santa.
 
 - **L'organisateur** crée le groupe et reçoit un lien d'administration secret, ainsi qu'un lien d'invitation pour les autres.
 - **Les participants** s'inscrivent avec leur nom, leur email et une liste de souhaits.
@@ -19,6 +19,7 @@ Les emails partent directement du compte **Gmail ou Yahoo** de l'organisateur, a
 - 🧹 **Les données personnelles sont effacées** une fois que tout le monde a reçu son email (voir [Données personnelles](#données-personnelles)).
 - ⏳ **Le lien d'administration expire** une fois que tout le monde a reçu son email.
 - 🎬 **Calendrier de l'Avent :** un film de Noël derrière chaque porte, du 1er au 25 décembre, plus une porte bonus le 26 (voir [Calendrier de l'Avent](#calendrier-de-lavent)).
+- 😈 **Dirty Santa :** un jeu de soirée en direct, sur un grand écran et les téléphones des invités, où les cadeaux se déballent et se volent (voir [Dirty Santa](#dirty-santa)).
 - 🎄 **Deux thèmes :** classique (Père Noël, boules) et 🐱 chats (chats déguisés en Père Noël et en lutins, pelotes de laine).
 - 🌍 **Cinq langues :** anglais (par défaut), roumain, français, turc et italien. Chaque participant reçoit son email dans la langue dans laquelle il s'est inscrit.
 - 📊 **Statistiques** globales, sans données personnelles.
@@ -191,6 +192,71 @@ Chaque entrée :
 
 Les affiches sont converties en WebP (400×600 au maximum) et **enregistrées dans la base de données**. Après l'import, l'application n'a plus besoin du dossier `movies/` : vous pouvez le supprimer du serveur, les affiches s'affichent toujours.
 
+## Dirty Santa
+
+La page `/dirty-santa` (😈 dans le menu) est un jeu de soirée en direct : tout le monde est dans la même pièce, les cadeaux se déballent et se volent, et l’application tient les comptes.
+
+- **Le grand écran** (télé, projecteur ou ordinateur portable) crée la partie et montre tout, avec des animations. Ce n’est pas un joueur : qui veut jouer rejoint depuis son téléphone.
+- **Les joueurs** rejoignent avec le QR code, le lien ou le code à 6 caractères, et écrivent seulement un prénom ou un pseudo. Pas de compte, pas d’e-mail.
+- **Pas de téléphone ?** L’organisateur ajoute la personne directement depuis le grand écran et joue pour elle quand vient son tour.
+- **Les cadeaux n’ont pas de nom :** ils reçoivent un numéro (#1, #2…) dans l’ordre d’ouverture. Les gens voient dans la pièce ce que c’est ; l’application retient qui a chaque cadeau et combien de fois il a été volé.
+- **L’appareil se souvient de la partie :** après un rafraîchissement, le téléphone revient où il en était. Personne de nouveau ne peut entrer après le départ, et après la fin le téléphone peut rejoindre une autre partie.
+- **Elle s’efface toute seule :** les parties terminées après 24 heures, les parties abandonnées après 48 heures sans activité.
+
+### Règles
+
+1. L’ordre des joueurs est tiré au départ, sur le serveur, avec Quantum Sarmale RNG (voir plus bas).
+2. À son tour, le joueur ouvre un nouveau cadeau ou vole un cadeau déjà ouvert.
+3. La personne volée joue tout de suite, mais **ne peut pas reprendre le cadeau qu’on vient de lui prendre**. Si elle est volée à nouveau plus tard, elle peut prendre n’importe quel cadeau, y compris celui-là.
+4. La chaîne de vols s’arrête quand quelqu’un ouvre un nouveau cadeau. Ensuite, c’est au joueur suivant dans l’ordre.
+5. **Limite par cadeau** (1–5, 3 par défaut) : après autant de vols, le cadeau se verrouille 🔒 chez celui qui l’a.
+6. **Limite par personne** (1–5, 3 par défaut) : qui a été volé autant de fois est protégé 🛡️ et plus personne ne peut le voler.
+7. **Dernière chance** (optionnelle) : quand tout le monde a un cadeau, le premier joueur peut échanger contre un cadeau non verrouillé d’une personne non protégée, ou garder le sien.
+8. À la fin, les prix : le plus grand voleur, le cadeau le plus convoité et le malchanceux de la soirée.
+
+L’organisateur peut annuler le dernier coup (↩️) et reconnecter un joueur qui a changé de téléphone. Le serveur vérifie chaque coup ; les téléphones ne font qu’afficher et envoyer.
+
+### Quantum Sarmale RNG
+
+<p align="center"><img src="frontend/src/assets/sarma.svg" alt="Sarma" width="180"></p>
+
+L’ordre des joueurs est tiré avec **Quantum Sarmale RNG** (`app/sarmale.py`), un générateur pseudo-aléatoire inventé, inspiré de la théorie du chaos, des opérations sur les bits et de la cuisine roumaine (les sarmale sont des choux farcis). Son état interne fait 128 bits, en deux moitiés de 64 : `varza` (le chou) et `carne` (la viande).
+
+**Comment il produit un nombre.** Toutes les opérations se font sur 64 bits ; ce qui dépasse est perdu.
+
+| Étape | Ce qu’elle fait |
+|---|---|
+| 1. La farce | Une seule fois, au départ : `varza = seed ^ 0x9E3779B97F4A7C15`, `carne = seed ^ 0xBF58476D1CE4E5B9`. |
+| 2. L’emballage | `varza ^= rotire(carne, 17)` : les bits de la viande, tournés de 17 positions, se mélangent au chou par XOR. |
+| 3. La cuisson quantique | `carne += varza * 0x94D049BB133111EB`, `carne ^= carne >> 29` : la multiplication et le décalage rendent le mélange non linéaire. |
+| 4. L’effondrement de la sarma | `varza = rotire(varza, 31) ^ carne`; → `varza ^ rotire(carne, 23)` : un nombre sort du chou et de la viande. |
+| 5. Le réchauffage | L’état reste pour le nombre suivant. |
+
+`rotire(x, k)` (rotation) décale les bits de `x` de `k` positions vers la gauche, et les bits qui sortent à gauche reviennent à droite.
+
+**Comment les nombres deviennent un ordre.** Avec le mélange de **Fisher–Yates** : pour chaque position, de la dernière à la deuxième, on choisit au hasard un des joueurs restants et on le place là. Chaque joueur arrive à une seule position et, tant que les nombres sont uniformes, chacun des n! ordres possibles a la même chance.
+
+```python
+def shuffle(self, items):
+    for i in range(len(items) - 1, 0, -1):
+        j = self.randbelow(i + 1)          # un nombre entre 0 et i
+        items[i], items[j] = items[j], items[i]
+```
+
+**Ce qui change par rapport à la version C++ d’origine.** Mêmes constantes et mêmes étapes, avec deux corrections :
+
+- **La graine** vient de `secrets.randbits(64)`, le générateur sûr du système, et non de l’horloge. Avec l’horloge, quelqu’un qui connaît l’heure du départ pourrait reconstituer l’ordre.
+- **Pas de favoris :** l’original fait `next() % n`, ce qui favorise un peu les petits nombres, car 2⁶⁴ n’est pas divisible exactement par `n`. Ici, `randbelow(n)` jette les nombres de la « queue » de l’intervalle et retire (échantillonnage par rejet) : chaque valeur a exactement la même chance.
+
+**Comment on sait que ça marche.** Les tests de `security_tests/test_dirty_santa.py` vérifient trois choses :
+- pour la même graine, le générateur donne exactement les mêmes nombres que le programme C++ d’origine ;
+- le mélange garde tous les joueurs ;
+- sur 60 000 tirages avec 3 joueurs, chacun des 6 ordres sort environ 10 000 fois.
+
+**Limites.** C’est un générateur expérimental, sans propriétés statistiques démontrées, et il n’a rien de quantique au sens physique. Il ne convient pas à la cryptographie : les jetons du jeu utilisent `secrets`, pas les sarmale. Pour tirer l’ordre lors d’une soirée, il est parfait.
+
+> In randomness we trust, in sarmale we believe.
+
 ## Données personnelles
 
 Les données personnelles ne sont conservées que le temps nécessaire :
@@ -259,6 +325,9 @@ Audits de sécurité et de robustesse (Postgres doit être démarré) :
 ```
 app/                 backend Flask : routes, modèles, validations
 app/advent.py        calendrier de l'Avent : quel jour est ouvert, les routes des films
+app/dirty_santa.py   Dirty Santa : les routes du jeu (entrée, départ, coups, annulation)
+app/dirty_engine.py  Dirty Santa : les règles, sans base de données
+app/sarmale.py       Quantum Sarmale RNG, qui tire l'ordre des joueurs
 app/services/        envoi des emails, tirage, effacement des données personnelles
 email_worker.py      le processus qui envoie les emails de la file
 advent_import.py     importe les films du calendrier dans la base de données

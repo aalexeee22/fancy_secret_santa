@@ -8,10 +8,11 @@ import { setCurrentGame } from '../../dirty/storage';
 import { useI18n } from '../../i18n/i18nContext';
 import DirtyQr from './DirtyQr';
 import ThiefCharacter from './ThiefCharacter';
-import { ActionPanel, GiftChip, LiveDot, MoveHistory, Results } from './DirtyParts';
+import { ActionPanel, GiftChip, LiveDot, MoveHistory, ProtectedMark, Results } from './DirtyParts';
 import { giftOf, nicknameOf } from '../../dirty/helpers';
 import { useDirtyStage } from './useDirtyStage';
 import { useSendMove } from './useSendMove';
+import SarmaIcon from './SarmaIcon';
 
 const MIN_PLAYERS = 3;
 
@@ -238,6 +239,11 @@ function HostBoard({ game, auth, connection, accept, refresh, alsoPlayer, screen
             </Button>
             {game.players.length < MIN_PLAYERS && <p className="dirty-muted">{td.minPlayers(MIN_PLAYERS)}</p>}
             <p className="dirty-note">{td.notPlaying}</p>
+            <p className="dirty-note dirty-note--sarmale">
+              <SarmaIcon size={36} /> {td.sarmaleTitle}
+              <br />
+              <em>„{td.sarmaleMotto}”</em>
+            </p>
             {alsoPlayer && <p className="dirty-note">{td.hostAlsoPlayer} <Link to={`/dirty-santa/${game.code}?as=player`}>{td.openAsPlayer}</Link></p>}
           </section>
         </div>
@@ -276,7 +282,7 @@ function HostBoard({ game, auth, connection, accept, refresh, alsoPlayer, screen
                 >
                   <span className="dirty-seat__order">{p.turn_order}</span>
                   <span className="dirty-avatar" aria-hidden="true">{p.nickname.slice(0, 1).toUpperCase()}</span>
-                  <span className="dirty-seat__name">{p.nickname} {p.local && localMark}</span>
+                  <span className="dirty-seat__name">{p.nickname} {p.local && localMark} {p.protected && <ProtectedMark robbed={p.robbed} />}</span>
                   {gift
                     ? <GiftChip gift={gift} limit={limit} className={stage.giftClass(gift.id)} style={stage.giftStyle(gift.id)} />
                     : <span className="dirty-seat__empty" aria-hidden="true">🎁?</span>}
