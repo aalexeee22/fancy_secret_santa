@@ -2,11 +2,11 @@ import type { Messages } from './en';
 
 const tr: Messages = {
   nav: {
-    newGroup: 'Yeni grup',
+    newGroup: 'Secret Santa grubu',
     stats: 'İstatistikler',
     language: 'Dil',
     advent: 'Noel Filmleri',
-    dirty: 'Dirty Santa',
+    dirty: 'Dirty Santa oyunu',
   },
   theme: {
     toCats: 'Kedi temasına geç',
@@ -18,7 +18,7 @@ const tr: Messages = {
   },
   footer: 'Secret Santa · Noel Baba’nın atölyesinde ❤️ ve bolca karla yapıldı',
   home: {
-    subtitle: 'Mükemmel hediye değişimini düzenleyin. Basit, eğlenceli, tamamen gizli! 🎁',
+    subtitle: 'Hediye vermenin iki yolu: gizlice, e-postayla ya da açıkça, partide hediye çalarak. 🎁',
     createGroup: 'Grup oluştur',
     stats: '📊 İstatistikler',
     movies: '🎬 Noel Filmleri',
@@ -63,7 +63,14 @@ const tr: Messages = {
       },
     ],
     ctaTitle: 'Başlamaya hazır mısınız?',
-    ctaText: 'Grup oluşturmak bir dakikadan az sürer.',
+    ctaText: 'Oyununu seç: bir dakikadan az sürer.',
+    secretPitch: 'Çekiliş çevrimiçi yapılır ve herkes kime hediye alacağını e-postayla öğrenir. Eşleşmeleri kimse görmez.',
+    dirtyPitch: 'Hediyelerin açılıp… çalındığı parti oyunu. Büyük ekranda ve telefonlarda. 😈',
+    startDirty: 'Oyun başlat',
+    secretHowTitle: 'Secret Santa nasıl çalışır?',
+    dirtyHowTitle: 'Dirty Santa nasıl oynanır?',
+    dirtyHowIntro: 'Dört adım, insanlarla dolu bir oda ve hediye çalan bir elf.',
+    learnMore: 'Nasıl çalışır ↓',
   },
   create: {
     title: 'Yeni grup',

@@ -2,11 +2,11 @@ import type { Messages } from './en';
 
 const fr: Messages = {
   nav: {
-    newGroup: 'Nouveau groupe',
+    newGroup: 'Groupe Secret Santa',
     stats: 'Statistiques',
     language: 'Langue',
     advent: 'Films de Noël',
-    dirty: 'Dirty Santa',
+    dirty: 'Partie Dirty Santa',
   },
   theme: {
     toCats: 'Passer au thème chats',
@@ -18,7 +18,7 @@ const fr: Messages = {
   },
   footer: 'Secret Santa · fait avec ❤️ et beaucoup de neige dans l’atelier du Père Noël',
   home: {
-    subtitle: 'Organisez l’échange de cadeaux parfait. Simple, amusant, totalement secret ! 🎁',
+    subtitle: 'Deux façons d’offrir des cadeaux : en secret, par e-mail, ou au grand jour, avec des vols pendant la fête. 🎁',
     createGroup: 'Créer un groupe',
     stats: '📊 Statistiques',
     movies: '🎬 Films de Noël',
@@ -63,7 +63,14 @@ const fr: Messages = {
       },
     ],
     ctaTitle: 'Prêt à commencer ?',
-    ctaText: 'Créer un groupe prend moins d’une minute.',
+    ctaText: 'Choisis ton jeu : ça prend moins d’une minute.',
+    secretPitch: 'Le tirage se fait en ligne, et chacun apprend par e-mail à qui il offre un cadeau. Personne ne voit les paires.',
+    dirtyPitch: 'Le jeu de soirée où les cadeaux se déballent… et se volent. Sur le grand écran et sur les téléphones. 😈',
+    startDirty: 'Lancer une partie',
+    secretHowTitle: 'Comment marche le Secret Santa ?',
+    dirtyHowTitle: 'Comment jouer au Dirty Santa ?',
+    dirtyHowIntro: 'Quatre étapes, une pièce pleine de monde et un lutin qui vole des cadeaux.',
+    learnMore: 'Comment ça marche ↓',
   },
   create: {
     title: 'Nouveau groupe',

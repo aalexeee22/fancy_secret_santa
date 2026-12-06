@@ -6,7 +6,9 @@ import FloatingOrnaments from '../components/christmas/FloatingOrnaments';
 import RevealOnScroll from '../components/christmas/RevealOnScroll';
 import Character from '../components/christmas/Character';
 import { HangingBauble } from '../components/christmas/Ornaments';
+import ThiefCharacter from '../components/dirty/ThiefCharacter';
 import { useI18n } from '../i18n/i18nContext';
+import '../styles/home.css';
 
 const NAVBAR_HEIGHT = 64;
 
@@ -18,6 +20,8 @@ const STEP_STYLES = [
   { icon: '🎁', color: '#8E44AD' },
 ];
 
+const DIRTY_ICONS = ['📺', '📱', '🎁', '😈'];
+
 const FAQ_BAUBLES = ['#D5A538', '#C0392B', '#2a7a52'];
 
 export default function Home() {
@@ -27,40 +31,45 @@ export default function Home() {
 
   return (
     <div>
-      {/* Hero */}
-      <div className="home-hero" style={{
-        background: 'linear-gradient(135deg, #8B0000 0%, #C0392B 40%, #1a5c2a 100%)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        position: 'relative',
-        overflow: 'hidden',
-      }}>
+      {/* Hero: jumătate Secret Santa, jumătate Dirty Santa */}
+      <div className="home-hero">
         <FloatingOrnaments variant="hero" />
         <ChristmasSnow tone="light" />
 
-        <div style={{ textAlign: 'center', padding: '40px 20px 100px', position: 'relative', zIndex: 1, maxWidth: 700 }}>
-          <div className="xmas-float" style={{ fontSize: 'clamp(4rem, 12vw, 6rem)', marginBottom: 8, filter: 'drop-shadow(0 8px 24px rgba(255, 214, 120, 0.45))' }}>
-            <Character role="santa" />
+        <div className="home-hero__inner">
+          <div className="xmas-float" aria-hidden="true">
+            <div className="home-face">
+              <Character role="santa" />
+              <ThiefCharacter role="santa" size="1.15em" />
+            </div>
           </div>
-          <h1 style={{
-            fontFamily: 'Georgia, "Playfair Display", serif',
-            fontSize: 'clamp(2.5rem, 6vw, 4.5rem)',
-            fontWeight: 900,
-            color: '#fff',
-            margin: '16px 0 8px',
-            textShadow: '0 4px 20px rgba(0,0,0,0.3), 0 0 40px rgba(242, 205, 107, 0.35)',
-            letterSpacing: '-1px',
-          }}>
-            Secret Santa
+          <h1 className="home-title" aria-label="Secret Santa · Dirty Santa">
+            <span className="home-flip" aria-hidden="true">
+              <span className="home-flip__secret">Secret</span>
+              <span className="home-flip__dirty">Dirty</span>
+            </span>{' '}
+            <span aria-hidden="true">Santa</span>
           </h1>
-          <p style={{ color: 'rgba(255,255,255,0.8)', fontSize: 'clamp(1.05rem, 2.5vw, 1.3rem)', marginBottom: 40, lineHeight: 1.6 }}>
-            {t.home.subtitle}
-          </p>
-          <div style={{ display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <FestiveLink to="/create" tone="light" gift="🎁">{t.home.createGroup}</FestiveLink>
-            <FestiveLink to="/advent" tone="ghost">{t.home.movies}</FestiveLink>
-            <FestiveLink to="/stats" tone="ghost">{t.home.stats}</FestiveLink>
+          <p className="home-subtitle">{t.home.subtitle}</p>
+
+          <div className="home-halves">
+            <section className="home-half home-half--secret">
+              <h2>🎅 Secret Santa</h2>
+              <p>{t.home.secretPitch}</p>
+              <FestiveLink to="/create" tone="light" gift="🎁">{t.home.createGroup}</FestiveLink>
+              <a className="home-half__more" href="#cum-functioneaza">{t.home.learnMore}</a>
+            </section>
+            <section className="home-half home-half--dirty">
+              <h2>😈 Dirty Santa</h2>
+              <p>{t.home.dirtyPitch}</p>
+              <FestiveLink to="/dirty-santa" tone="gold" gift="😈">{t.home.startDirty}</FestiveLink>
+              <a className="home-half__more" href="#dirty-santa-home">{t.home.learnMore}</a>
+            </section>
+          </div>
+
+          <div className="home-extra">
+            <FestiveLink to="/advent" tone="ghost" small>{t.home.movies}</FestiveLink>
+            <FestiveLink to="/stats" tone="ghost" small>{t.home.stats}</FestiveLink>
           </div>
         </div>
 
@@ -89,7 +98,7 @@ export default function Home() {
       <section id="cum-functioneaza" style={{ background: '#FFF8F0', padding: '90px 20px', scrollMarginTop: NAVBAR_HEIGHT }}>
         <div style={{ maxWidth: 980, margin: '0 auto' }}>
           <RevealOnScroll style={{ textAlign: 'center', marginBottom: 48 }}>
-            <h2 style={{ fontFamily: 'Georgia, serif', fontSize: 'clamp(2rem, 5vw, 2.5rem)', color: '#2c3e50', marginBottom: 8 }}>{t.home.howItWorks}</h2>
+            <h2 style={{ fontFamily: 'Georgia, serif', fontSize: 'clamp(2rem, 5vw, 2.5rem)', color: '#2c3e50', marginBottom: 8 }}>{t.home.secretHowTitle}</h2>
             <p style={{ color: '#7f8c8d', fontSize: '1.1rem' }}>{t.home.howItWorksIntro}</p>
           </RevealOnScroll>
 
@@ -155,6 +164,31 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Dirty Santa: cum se joacă */}
+      <section id="dirty-santa-home" className="home-dirty" style={{ scrollMarginTop: NAVBAR_HEIGHT }}>
+        <div className="home-dirty__inner">
+          <RevealOnScroll style={{ textAlign: 'center', marginBottom: 44 }}>
+            <ThiefCharacter role="elf" size={84} className="home-dirty__elf" />
+            <h2>{t.home.dirtyHowTitle}</h2>
+            <p className="home-dirty__intro">{t.home.dirtyHowIntro}</p>
+          </RevealOnScroll>
+          <div className="home-dirty__steps">
+            {t.dirty.how.map((text, i) => (
+              <RevealOnScroll key={i} delay={i * 120} style={{ height: '100%' }}>
+                <div className="home-dirty__step xmas-hover-lift">
+                  <span className="home-dirty__icon" aria-hidden="true">{DIRTY_ICONS[i]}</span>
+                  <span className="home-dirty__num">{i + 1}</span>
+                  <p>{text}</p>
+                </div>
+              </RevealOnScroll>
+            ))}
+          </div>
+          <RevealOnScroll style={{ textAlign: 'center', marginTop: 40 }}>
+            <FestiveLink to="/dirty-santa" tone="gold" gift="😈">{t.home.startDirty}</FestiveLink>
+          </RevealOnScroll>
+        </div>
+      </section>
+
       {/* Final CTA */}
       <section style={{
         background: 'linear-gradient(135deg, #8B0000 0%, #C0392B 50%, #1a5c2a 100%)',
@@ -172,7 +206,10 @@ export default function Home() {
           <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '1.1rem', marginBottom: 32 }}>
             {t.home.ctaText}
           </p>
-          <FestiveLink to="/create" tone="light" gift="🎁">{t.home.createGroup}</FestiveLink>
+          <div style={{ display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <FestiveLink to="/create" tone="light" gift="🎁">{t.home.createGroup}</FestiveLink>
+            <FestiveLink to="/dirty-santa" tone="gold" gift="😈">{t.home.startDirty}</FestiveLink>
+          </div>
         </RevealOnScroll>
       </section>
 

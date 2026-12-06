@@ -45,32 +45,32 @@ function Navbar() {
         </Link>
         <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
           {[
-            { path: '/create', icon: '🎄', label: t.nav.newGroup },
-            { path: '/advent', icon: '🎬', label: t.nav.advent },
+            { path: '/create', icon: '🎁', label: t.nav.newGroup },
             { path: '/dirty-santa', icon: '😈', label: t.nav.dirty },
-            { path: '/stats', icon: '📊', label: t.nav.stats },
-          ].map(({ path, icon, label }) => (
+            { path: '/advent', icon: '🎬', label: t.nav.advent, secondary: true },
+            { path: '/stats', icon: '📊', label: t.nav.stats, secondary: true },
+          ].map(({ path, icon, label, secondary }) => (
             <Link
               key={path}
               to={path}
-              className="nav-link"
+              className={`nav-link${secondary ? ' nav-link--secondary' : ''}${isActive(path) ? ' nav-link--active' : ''}`}
               aria-label={label}
               title={label}
               style={{
                 whiteSpace: 'nowrap',
-                color: isActive(path) ? '#FFD700' : 'rgba(255,255,255,0.85)',
+                color: isActive(path) ? '#FFE27A' : '#fff',
                 textDecoration: 'none',
                 padding: '8px 14px',
                 borderRadius: 8,
                 fontWeight: isActive(path) ? 700 : 500,
                 fontSize: '0.9rem',
-                background: isActive(path) ? 'rgba(255,255,255,0.1)' : 'transparent',
+                background: isActive(path) ? 'rgba(0,0,0,0.22)' : 'transparent',
                 transition: 'all 0.2s',
               }}
             >
-              <span aria-hidden="true">{icon}</span>
+              <span className="nav-link__icon" aria-hidden="true">{icon}</span>
               {/* Pe telefon rămâne doar iconița, ca să încapă și butoanele de temă și limbă. */}
-              <span className="nav-link__text"> {label}</span>
+              <span className="nav-link__text">{label}</span>
             </Link>
           ))}
           <ThemeToggle />

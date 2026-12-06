@@ -2,11 +2,11 @@ import type { Messages } from './en';
 
 const ro: Messages = {
   nav: {
-    newGroup: 'Grup nou',
+    newGroup: 'Grup Secret Santa',
     stats: 'Statistici',
     language: 'Limba',
     advent: 'Filme de Crăciun',
-    dirty: 'Dirty Santa',
+    dirty: 'Joc Dirty Santa',
   },
   theme: {
     toCats: 'Treci la tema cu pisici',
@@ -18,7 +18,7 @@ const ro: Messages = {
   },
   footer: 'Secret Santa · făcut cu ❤️ și multă zăpadă în Atelierul lui Moș Crăciun',
   home: {
-    subtitle: 'Organizează schimbul de cadouri perfect. Simplu, distractiv, complet secret! 🎁',
+    subtitle: 'Două feluri de a face cadouri: pe ascuns, prin email, sau pe față, cu furturi la petrecere. 🎁',
     createGroup: 'Creează un grup',
     stats: '📊 Statistici',
     movies: '🎬 Filme de Crăciun',
@@ -63,7 +63,14 @@ const ro: Messages = {
       },
     ],
     ctaTitle: 'Gata să începi?',
-    ctaText: 'Durează mai puțin de un minut să creezi grupul.',
+    ctaText: 'Alege-ți varianta: durează mai puțin de un minut.',
+    secretPitch: 'Tragerea la sorți se face online, iar fiecare află pe email cui face cadou. Nimeni nu vede perechile.',
+    dirtyPitch: 'Jocul de petrecere în care cadourile se desfac… și se fură. Pe ecranul mare și pe telefoane. 😈',
+    startDirty: 'Începe un joc',
+    secretHowTitle: 'Cum funcționează Secret Santa?',
+    dirtyHowTitle: 'Cum se joacă Dirty Santa?',
+    dirtyHowIntro: 'Patru pași, o cameră plină de oameni și un elf care fură cadouri.',
+    learnMore: 'Cum funcționează ↓',
   },
   create: {
     title: 'Grup nou',

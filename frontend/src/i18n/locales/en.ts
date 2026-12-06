@@ -1,11 +1,11 @@
 // Textele de referință: celelalte limbi trebuie să aibă exact aceeași structură.
 const en = {
   nav: {
-    newGroup: 'New group',
+    newGroup: 'Secret Santa group',
     stats: 'Statistics',
     language: 'Language',
     advent: 'Christmas Movies',
-    dirty: 'Dirty Santa',
+    dirty: 'Dirty Santa game',
   },
   theme: {
     toCats: 'Switch to the cat theme',
@@ -17,7 +17,7 @@ const en = {
   },
   footer: 'Secret Santa · made with ❤️ and lots of snow in Santa’s Workshop',
   home: {
-    subtitle: 'Organize the perfect gift exchange. Simple, fun, completely secret! 🎁',
+    subtitle: 'Two ways to give gifts: in secret, by email, or out in the open, with stealing at the party. 🎁',
     createGroup: 'Create a group',
     stats: '📊 Statistics',
     movies: '🎬 Christmas Movies',
@@ -62,7 +62,14 @@ const en = {
       },
     ],
     ctaTitle: 'Ready to start?',
-    ctaText: 'Creating a group takes less than a minute.',
+    ctaText: 'Pick your game: it takes less than a minute.',
+    secretPitch: 'The draw happens online, and everyone finds out by email who they’re buying for. Nobody sees the pairs.',
+    dirtyPitch: 'The party game where gifts get unwrapped… and stolen. On the big screen and on everyone’s phones. 😈',
+    startDirty: 'Start a game',
+    secretHowTitle: 'How does Secret Santa work?',
+    dirtyHowTitle: 'How do you play Dirty Santa?',
+    dirtyHowIntro: 'Four steps, a room full of people and an elf who steals gifts.',
+    learnMore: 'How it works ↓',
   },
   create: {
     title: 'New group',

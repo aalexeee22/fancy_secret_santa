@@ -1,0 +1,196 @@
+/* Pagina principală: jumătate Secret Santa (roșu-verde), jumătate Dirty Santa (negru, roșu închis, auriu). */
+
+.home-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(ellipse at 85% 15%, rgba(200, 16, 46, 0.35), transparent 45%),
+    radial-gradient(ellipse at 95% 100%, rgba(255, 200, 61, 0.12), transparent 40%),
+    linear-gradient(100deg, #8B0000 0%, #C0392B 22%, #1a5c2a 49.8%, #16161c 50.2%, #0c0c10 100%);
+}
+
+.home-hero__inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1100px;
+  padding: 40px 20px 110px;
+  text-align: center;
+}
+
+/* Moșul și Moșul Hoț își iau locul unul altuia, odată cu titlul. */
+.home-face {
+  display: inline-grid;
+  font-size: clamp(4rem, 12vw, 6rem);
+  line-height: 1;
+  margin-bottom: 8px;
+  filter: drop-shadow(0 8px 24px rgba(255, 214, 120, 0.45));
+}
+.home-face > * {
+  grid-area: 1 / 1;
+  justify-self: center;
+  align-self: center;
+  animation: homeFace 6s infinite ease-in-out;
+}
+.home-face > :nth-child(2) { animation-delay: -3s; }
+
+.home-title {
+  font-family: Georgia, "Playfair Display", serif;
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  font-weight: 900;
+  color: #fff;
+  margin: 16px 0 8px;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3), 0 0 40px rgba(242, 205, 107, 0.35);
+  letter-spacing: -1px;
+  line-height: 1.2;
+}
+
+/* Secret urcă și dispare, Dirty vine de jos, și tot așa. */
+.home-flip {
+  display: inline-grid;
+  vertical-align: bottom;
+  overflow: hidden;
+  height: 1.2em;
+}
+.home-flip > span {
+  grid-area: 1 / 1;
+  justify-self: end;
+  animation: homeFlip 6s infinite cubic-bezier(0.7, 0, 0.3, 1);
+}
+.home-flip__dirty {
+  color: #ffc83d;
+  animation-delay: -3s !important;
+}
+
+@keyframes homeFlip {
+  0%, 42% { transform: translateY(0); opacity: 1; }
+  50% { transform: translateY(-110%); opacity: 0; }
+  50.01%, 92% { transform: translateY(110%); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+@keyframes homeFace {
+  0%, 42% { transform: scale(1) rotate(0); opacity: 1; }
+  50%, 92% { transform: scale(0.6) rotate(-12deg); opacity: 0; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+@keyframes homeFade {
+  0%, 42% { opacity: 1; }
+  50%, 92% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+.home-subtitle {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: clamp(1.05rem, 2.5vw, 1.3rem);
+  line-height: 1.6;
+  max-width: 700px;
+  margin: 0 auto 36px;
+}
+
+/* Cele două jumătăți stau fiecare pe fundalul ei; mijlocul lor e chiar linia dintre fundaluri. */
+.home-halves {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.home-half {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 48px;
+}
+.home-half h2 {
+  font-family: Georgia, serif;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  color: #fff;
+  margin: 0;
+}
+.home-half p {
+  color: rgba(255, 255, 255, 0.82);
+  line-height: 1.6;
+  max-width: 380px;
+  margin: 0 0 6px;
+}
+.home-half--dirty h2 { color: #ffc83d; }
+.home-half__more {
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.home-half__more:hover { color: #fff; }
+
+.home-extra {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 32px;
+}
+
+/* Secțiunea Dirty Santa, mai jos pe pagină */
+.home-dirty {
+  padding: 90px 20px;
+  color: #f4efe6;
+  background:
+    radial-gradient(ellipse at 15% 0%, rgba(200, 16, 46, 0.28), transparent 55%),
+    radial-gradient(ellipse at 90% 100%, rgba(255, 200, 61, 0.1), transparent 50%),
+    linear-gradient(180deg, #16161c 0%, #0c0c10 100%);
+}
+.home-dirty__inner { max-width: 980px; margin: 0 auto; }
+.home-dirty h2 {
+  font-family: Georgia, serif;
+  font-size: clamp(2rem, 5vw, 2.5rem);
+  color: #f4efe6;
+  margin: 12px 0 8px;
+}
+.home-dirty__intro { color: rgba(244, 239, 230, 0.62); font-size: 1.1rem; }
+.home-dirty__elf { filter: drop-shadow(0 6px 18px rgba(255, 200, 61, 0.3)); }
+.home-dirty__steps {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+}
+.home-dirty__step {
+  position: relative;
+  height: 100%;
+  background: #1c1c24;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-left: 4px solid #c8102e;
+  border-radius: 16px;
+  padding: 24px 26px;
+}
+.home-dirty__icon { font-size: 2rem; }
+.home-dirty__num {
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  font-family: Georgia, serif;
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: #ffc83d;
+  opacity: 0.8;
+}
+.home-dirty__step p { color: rgba(244, 239, 230, 0.85); line-height: 1.7; margin: 12px 0 0; }
+
+@media (max-width: 760px) {
+  .home-hero {
+    background:
+      radial-gradient(ellipse at 85% 85%, rgba(200, 16, 46, 0.35), transparent 45%),
+      linear-gradient(180deg, #8B0000 0%, #C0392B 18%, #1a5c2a 46%, #16161c 54%, #0c0c10 100%);
+  }
+  .home-halves { grid-template-columns: 1fr; gap: 20px; }
+  .home-half {
+    padding: 24px 20px;
+    border-radius: 20px;
+    background: rgba(0, 0, 0, 0.22);
+  }
+  .home-dirty__steps { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-flip > span, .home-face > * { animation-name: homeFade; animation-timing-function: linear; }
+}

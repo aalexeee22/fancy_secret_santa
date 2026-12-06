@@ -2,11 +2,11 @@ import type { Messages } from './en';
 
 const it: Messages = {
   nav: {
-    newGroup: 'Nuovo gruppo',
+    newGroup: 'Gruppo Secret Santa',
     stats: 'Statistiche',
     language: 'Lingua',
     advent: 'Film di Natale',
-    dirty: 'Dirty Santa',
+    dirty: 'Partita Dirty Santa',
   },
   theme: {
     toCats: 'Passa al tema con i gatti',
@@ -18,7 +18,7 @@ const it: Messages = {
   },
   footer: 'Secret Santa · fatto con ❤️ e tanta neve nel laboratorio di Babbo Natale',
   home: {
-    subtitle: 'Organizza lo scambio di regali perfetto. Semplice, divertente, completamente segreto! 🎁',
+    subtitle: 'Due modi di fare regali: in segreto, via email, oppure allo scoperto, con i furti alla festa. 🎁',
     createGroup: 'Crea un gruppo',
     stats: '📊 Statistiche',
     movies: '🎬 Film di Natale',
@@ -63,7 +63,14 @@ const it: Messages = {
       },
     ],
     ctaTitle: 'Pronto a cominciare?',
-    ctaText: 'Creare il gruppo richiede meno di un minuto.',
+    ctaText: 'Scegli il tuo gioco: ci vuole meno di un minuto.',
+    secretPitch: 'L’estrazione si fa online e ognuno scopre via email a chi fa il regalo. Nessuno vede le coppie.',
+    dirtyPitch: 'Il gioco da festa in cui i regali si scartano… e si rubano. Sul grande schermo e sui telefoni. 😈',
+    startDirty: 'Inizia una partita',
+    secretHowTitle: 'Come funziona il Secret Santa?',
+    dirtyHowTitle: 'Come si gioca a Dirty Santa?',
+    dirtyHowIntro: 'Quattro passi, una stanza piena di gente e un elfo che ruba i regali.',
+    learnMore: 'Come funziona ↓',
   },
   create: {
     title: 'Nuovo gruppo',

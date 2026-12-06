@@ -9,7 +9,27 @@ body {
   line-height: 1.6;
 }
 
-@media (max-width: 600px) {
+/* Iconițele stau pe un cerc deschis, ca să se vadă bine pe roșu (mai ales 😈). */
+.nav-link { display: inline-flex; align-items: center; gap: 6px; }
+.nav-link__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(255, 248, 240, 0.92);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  font-size: 0.95rem;
+  line-height: 1;
+}
+.nav-link:hover { background: rgba(0, 0, 0, 0.15) !important; }
+.nav-link--active .nav-link__icon { box-shadow: 0 0 0 2px #FFE27A; }
+
+@media (max-width: 1120px) {
+  .nav-link--secondary .nav-link__text { display: none; }
+}
+
+@media (max-width: 760px) {
   .nav-link__text { display: none; }
   .nav-link { font-size: 1.1rem !important; }
 }
