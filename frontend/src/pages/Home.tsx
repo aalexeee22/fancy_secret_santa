@@ -54,13 +54,13 @@ export default function Home() {
 
           <div className="home-halves">
             <section className="home-half home-half--secret">
-              <h2>🎅 Secret Santa</h2>
+              <h2><Character role="santa" className="home-half__face" /> Secret Santa</h2>
               <p>{t.home.secretPitch}</p>
               <FestiveLink to="/create" tone="light" gift="🎁">{t.home.createGroup}</FestiveLink>
               <a className="home-half__more" href="#cum-functioneaza">{t.home.learnMore}</a>
             </section>
             <section className="home-half home-half--dirty">
-              <h2>😈 Dirty Santa</h2>
+              <h2><ThiefCharacter role="santa" size="1.3em" className="home-half__face" /> Dirty Santa</h2>
               <p>{t.home.dirtyPitch}</p>
               <FestiveLink to="/dirty-santa" tone="gold" gift="😈">{t.home.startDirty}</FestiveLink>
               <a className="home-half__more" href="#dirty-santa-home">{t.home.learnMore}</a>

@@ -194,3 +194,7 @@
 @media (prefers-reduced-motion: reduce) {
   .home-flip > span, .home-face > * { animation-name: homeFade; animation-timing-function: linear; }
 }
+
+.home-half h2 { display: inline-flex; align-items: center; gap: 10px; }
+.home-half__face { display: inline-flex; font-size: 1.15em; line-height: 1; }
+.home-half--dirty .home-half__face { filter: drop-shadow(0 0 6px rgba(255, 200, 61, 0.55)); }
