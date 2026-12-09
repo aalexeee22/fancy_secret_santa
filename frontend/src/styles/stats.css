@@ -1,0 +1,70 @@
+/* Statistici: secțiunea Dirty Santa, pe negru, roșu închis și auriu. */
+
+.stats-jump {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: #16161c;
+  color: #ffc83d;
+  font-weight: 700;
+  text-decoration: none;
+}
+.stats-jump:hover { background: #2a2a34; color: #ffe27a; }
+
+.stats-dirty {
+  scroll-margin-top: 64px;
+  padding: 80px 20px 90px;
+  color: #f4efe6;
+  background:
+    radial-gradient(ellipse at 15% 0%, rgba(200, 16, 46, 0.28), transparent 55%),
+    radial-gradient(ellipse at 90% 100%, rgba(255, 200, 61, 0.1), transparent 50%),
+    linear-gradient(180deg, #16161c 0%, #0c0c10 100%);
+}
+.stats-dirty__inner { max-width: 1100px; margin: 0 auto; }
+.stats-dirty__head { text-align: center; margin-bottom: 44px; }
+.stats-dirty__head h2 {
+  font-family: Georgia, serif;
+  font-size: clamp(2rem, 5vw, 2.5rem);
+  color: #f4efe6;
+  margin: 12px 0 8px;
+}
+.stats-dirty__head p { color: rgba(244, 239, 230, 0.62); max-width: 620px; margin: 0 auto; }
+.stats-dirty__santa { filter: drop-shadow(0 6px 18px rgba(255, 200, 61, 0.3)); }
+
+.stats-dirty__card {
+  background: #1c1c24;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 8px;
+  padding: 28px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+.stats-dirty__card h2 { font-family: Georgia, serif; font-size: 1.1rem; color: #f4efe6; margin-bottom: 20px; }
+
+.stats-dirty__recent { list-style: none; margin: 0; padding: 0; }
+.stats-dirty__recent li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.stats-dirty__recent li:last-child { border-bottom: none; }
+.stats-dirty__dot {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  background: linear-gradient(135deg, #ffc83d, #b8860b);
+}
+.stats-dirty__line { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.stats-dirty__line strong { color: #f4efe6; }
+.stats-dirty__line small { color: rgba(244, 239, 230, 0.62); font-size: 0.82rem; }
+.stats-dirty__empty { text-align: center; padding: 16px 8px; }
+.stats-dirty__empty h3 { font-family: Georgia, serif; color: #f4efe6; font-size: 1.2rem; margin: 10px 0 6px; }
+.stats-dirty__empty p { color: rgba(244, 239, 230, 0.62); max-width: 380px; margin: 0 auto 16px; line-height: 1.6; }
+.stats-dirty__scene { display: inline-block; font-size: 2.4rem; line-height: 1; }

@@ -123,6 +123,13 @@ def game_to_dict(game, role, me=None):
     players = load_players(game)
     moves = load_moves(game)
     state = compute_state(game, players, moves)
+    if game.status == 'playing' and state.phase == PHASE_DONE:
+        # Un joc pornit cu reguli mai vechi poate fi deja terminat după regulile de acum
+        # (ex.: ultima șansă a unui jucător protejat). Îl închidem, ca să nu rămână blocat.
+        game.status = 'finished'
+        game.finished_at = utcnow()
+        touch(game)
+        db.session.commit()
 
     result = {
         'code': game.code,

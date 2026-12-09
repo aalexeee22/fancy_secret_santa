@@ -58,7 +58,6 @@ function HostBoard({ game, auth, connection, accept, refresh, alsoPlayer, screen
   const navigate = useNavigate();
   const stage = useDirtyStage(game, { big: true });
   const { send, busy } = useSendMove(game, auth, accept, refresh);
-  const [fullscreen, setFullscreen] = useState(false);
   const [playingForTurn, setPlayingForTurn] = useState<string | null>(null);
   const [reconnectOpen, setReconnectOpen] = useState(false);
   const [reconnectFor, setReconnectFor] = useState<number | null>(null);
@@ -69,12 +68,6 @@ function HostBoard({ game, auth, connection, accept, refresh, alsoPlayer, screen
   const link = gameLink(game.code);
 
   useEffect(() => {
-    const update = () => setFullscreen(document.fullscreenElement === screenRef.current);
-    document.addEventListener('fullscreenchange', update);
-    return () => document.removeEventListener('fullscreenchange', update);
-  }, [screenRef]);
-
-  useEffect(() => {
     if (game.status === 'finished') setCurrentGame(null);
   }, [game.status]);
 
@@ -82,11 +75,6 @@ function HostBoard({ game, auth, connection, accept, refresh, alsoPlayer, screen
   const turnKey = `${game.turn?.player_id}-${game.moves.length}`;
   const playingFor = playingForTurn === turnKey;
   const setPlayingFor = (open: boolean) => setPlayingForTurn(open ? turnKey : null);
-
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) document.exitFullscreen?.();
-    else screenRef.current?.requestFullscreen?.().catch(() => {});
-  };
 
   const run = async (action: () => Promise<DirtyGameState>) => {
     setWorking(true);
@@ -148,7 +136,7 @@ function HostBoard({ game, auth, connection, accept, refresh, alsoPlayer, screen
   const startedAt = game.started_at ? new Date(game.started_at).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) : null;
 
   return (
-    <div className={`dirty-tv ${fullscreen ? 'dirty-tv--fullscreen' : ''}`}>
+    <div className="dirty-tv">
       {stage.overlay}
       <header className="dirty-tv__bar">
         <div className="dirty-tv__brand">
@@ -164,18 +152,17 @@ function HostBoard({ game, auth, connection, accept, refresh, alsoPlayer, screen
           <LiveDot connection={connection} />
           {game.status === 'playing' && (
             <>
-              <Popconfirm title={td.undoConfirm} okText={td.yesUndo} cancelText={td.no} onConfirm={() => run(() => undoDirtyMove(game.code, auth, game.version))}>
+              <Popconfirm placement="bottom" title={td.undoConfirm} okText={td.yesUndo} cancelText={td.no} onConfirm={() => run(() => undoDirtyMove(game.code, auth, game.version))}>
                 <Button disabled={working || !game.moves.length}>↩️ {td.undo}</Button>
               </Popconfirm>
               <Button onClick={() => setReconnectOpen(true)}>📱 {td.reconnect}</Button>
             </>
           )}
           {game.status === 'finished' && game.moves.length > 0 && (
-            <Popconfirm title={td.undoConfirm} okText={td.yesUndo} cancelText={td.no} onConfirm={() => run(() => undoDirtyMove(game.code, auth, game.version))}>
+            <Popconfirm placement="bottom" title={td.undoConfirm} okText={td.yesUndo} cancelText={td.no} onConfirm={() => run(() => undoDirtyMove(game.code, auth, game.version))}>
               <Button disabled={working}>↩️ {td.undo}</Button>
             </Popconfirm>
           )}
-          <Button onClick={toggleFullscreen}>{fullscreen ? td.exitFullscreen : `⛶ ${td.fullscreen}`}</Button>
         </div>
       </header>
 
@@ -183,7 +170,7 @@ function HostBoard({ game, auth, connection, accept, refresh, alsoPlayer, screen
         <div className="dirty-tv__lobby">
           <section className="dirty-tv__join">
             <h1>{td.scanToJoin}</h1>
-            <DirtyQr value={link} size={fullscreen ? 340 : 280} label={td.scanToJoin} />
+            <DirtyQr value={link} size={280} label={td.scanToJoin} />
             <p className="dirty-muted">{td.orEnterCode(`${window.location.host}/dirty-santa`)}</p>
             <div className="dirty-tv__bigcode" aria-label={td.codeLabel}>{game.code}</div>
             <div className="dirty-tv__share">

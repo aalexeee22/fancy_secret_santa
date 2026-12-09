@@ -318,7 +318,51 @@ def get_stats():
         'budget_distribution': budget_buckets,
         'group_size_distribution': size_buckets,
         'recent_groups': recent_list,
+        'dirty': dirty_stats(),
     })
+
+
+def dirty_stats():
+    """Statisticile Dirty Santa: doar jocurile terminate, inclusiv cele deja șterse.
+
+    Doar numere: fără porecle și fără coduri de joc.
+    """
+    from .models import DirtyGame, DirtyGameSummary
+    from .services.dirty_cleanup import summarize_games
+
+    live = summarize_games(DirtyGame.query.filter_by(status='finished').all())
+    archived = [{
+        'player_count': s.player_count, 'phoneless_count': s.phoneless_count,
+        'opens': s.opens, 'steals': s.steals, 'final_swaps': s.final_swaps, 'keeps': s.keeps,
+        'most_stolen': s.most_stolen, 'created_at': s.created_at,
+    } for s in DirtyGameSummary.query.filter_by(status='finished').all()]
+    games = live + archived
+
+    size_buckets = {'2-5': 0, '6-10': 0, '11-20': 0, '20+': 0}
+    for g in games:
+        cnt = g['player_count']
+        size_buckets['2-5' if cnt <= 5 else '6-10' if cnt <= 10 else '11-20' if cnt <= 20 else '20+'] += 1
+
+    def total(key):
+        return sum(g[key] for g in games)
+
+    recent = sorted(games, key=lambda g: g['created_at'], reverse=True)[:5]
+    return {
+        'total_games': len(games),
+        'total_players': total('player_count'),
+        'phoneless_players': total('phoneless_count'),
+        'avg_players_per_game': round(total('player_count') / len(games), 1) if games else 0,
+        'avg_steals_per_game': round(total('steals') / len(games), 1) if games else 0,
+        'most_stolen_gift': max((g['most_stolen'] for g in games), default=0),
+        'moves': {kind: total(key) for kind, key in (
+            ('open', 'opens'), ('steal', 'steals'), ('final_swap', 'final_swaps'), ('keep', 'keeps'))},
+        'game_size_distribution': size_buckets,
+        'recent_games': [{
+            'player_count': g['player_count'],
+            'steals': g['steals'],
+            'created_at': g['created_at'].isoformat(),
+        } for g in recent],
+    }
 
 
 # --- Serve React SPA ---

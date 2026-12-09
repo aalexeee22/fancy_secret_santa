@@ -243,7 +243,6 @@
 }
 .dirty-tv__turn > div { flex: 1; min-width: 220px; }
 .dirty-tv__turn h1 { font-size: clamp(1.6rem, 3.4vw, 2.6rem); }
-.dirty-tv--fullscreen .dirty-seat--tv { min-height: 170px; }
 .dirty-tv__finished { text-align: center; }
 .dirty-tv__finished h1 { margin-bottom: 20px; }
 

@@ -211,7 +211,7 @@ Afişler WebP'ye dönüştürülür (en fazla 400×600) ve **veritabanında sakl
 4. Çalma zinciri biri yeni bir hediye açınca biter. Ardından sıradaki oyuncu oynar.
 5. **Hediye başı sınır** (1–5, varsayılan 3): bu kadar çalındıktan sonra hediye, kimdeyse onda kilitlenir 🔒.
 6. **Kişi başı sınır** (1–5, varsayılan 3): bu kadar kez soyulan kişi korunur 🛡️ ve ondan artık hediye çalınamaz.
-7. **Son şans** (isteğe bağlı): herkesin bir hediyesi olunca ilk oyuncu, korunmayan birinin kilitli olmayan hediyesiyle takas yapabilir ya da kendi hediyesini tutabilir.
+7. **Son şans** (isteğe bağlı): herkesin bir hediyesi olunca ilk oyuncu, korunmayan birinin kilitli olmayan hediyesiyle takas yapabilir ya da kendi hediyesini tutabilir. Kendi hediyesi kilitliyse ya da kendisi korunuyorsa 🛡️, hediyesi sabittir ve bu tur atlanır.
 8. Sonunda ödüller gelir: en büyük hırsız, en çok istenen hediye ve gecenin şanssızı.
 
 Organizatör son hamleyi geri alabilir (↩️) ve telefonunu değiştiren bir oyuncuyu yeniden bağlayabilir. Sunucu her hamleyi denetler; telefonlar yalnızca gösterir ve gönderir.

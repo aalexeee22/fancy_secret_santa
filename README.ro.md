@@ -211,7 +211,7 @@ Pagina `/dirty-santa` (😈 în meniu) e un joc de petrecere live: toată lumea 
 4. Lanțul de furturi se termină când cineva deschide un cadou nou. Apoi urmează următorul jucător din ordine.
 5. **Limita per cadou** (1–5, implicit 3): după atâtea furturi, cadoul se blochează 🔒 la cine îl are.
 6. **Limita per persoană** (1–5, implicit 3): cine a fost furat de atâtea ori e protejat 🛡️ și nu se mai fură de la el.
-7. **Ultima șansă** (opțională): când toată lumea are un cadou, primul jucător poate face schimb cu un cadou neblocat al cuiva neprotejat sau poate rămâne cu al lui.
+7. **Ultima șansă** (opțională): când toată lumea are un cadou, primul jucător poate face schimb cu un cadou neblocat al cuiva neprotejat sau poate rămâne cu al lui. Dacă propriul cadou e blocat sau el e protejat 🛡️, cadoul lui e fixat și runda nu mai are loc.
 8. La final apar premiile: cel mai mare hoț, cel mai râvnit cadou și ghinionistul serii.
 
 Organizatorul poate anula ultima mutare (↩️) și poate reconecta un jucător care și-a schimbat telefonul. Serverul verifică fiecare mutare; telefoanele doar afișează și trimit.

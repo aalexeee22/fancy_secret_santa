@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import ChristmasSnow from './ChristmasSnow';
 import Character from './Character';
+import ThiefCharacter from '../dirty/ThiefCharacter';
 import { seededRandom } from './random';
 import { useI18n } from '../../i18n/i18nContext';
 
@@ -53,7 +54,7 @@ export default function WinterFooter() {
         <path d="M0 132 Q300 120 600 136 T1200 130 V150 H0 Z" fill="#FFF7EB" />
       </svg>
       <div className="xmas-footer__text">
-        <Character role="santa" /> {t.footer}
+        <Character role="santa" /> <ThiefCharacter role="santa" size="1.2em" style={{ verticalAlign: '-0.2em' }} /> {t.footer}
       </div>
     </footer>
   );

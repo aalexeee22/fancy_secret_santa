@@ -211,7 +211,7 @@ La page `/dirty-santa` (😈 dans le menu) est un jeu de soirée en direct : tou
 4. La chaîne de vols s’arrête quand quelqu’un ouvre un nouveau cadeau. Ensuite, c’est au joueur suivant dans l’ordre.
 5. **Limite par cadeau** (1–5, 3 par défaut) : après autant de vols, le cadeau se verrouille 🔒 chez celui qui l’a.
 6. **Limite par personne** (1–5, 3 par défaut) : qui a été volé autant de fois est protégé 🛡️ et plus personne ne peut le voler.
-7. **Dernière chance** (optionnelle) : quand tout le monde a un cadeau, le premier joueur peut échanger contre un cadeau non verrouillé d’une personne non protégée, ou garder le sien.
+7. **Dernière chance** (optionnelle) : quand tout le monde a un cadeau, le premier joueur peut échanger contre un cadeau non verrouillé d’une personne non protégée, ou garder le sien. Si son cadeau est verrouillé ou s’il est protégé 🛡️, son cadeau est fixé et le tour est sauté.
 8. À la fin, les prix : le plus grand voleur, le cadeau le plus convoité et le malchanceux de la soirée.
 
 L’organisateur peut annuler le dernier coup (↩️) et reconnecter un joueur qui a changé de téléphone. Le serveur vérifie chaque coup ; les téléphones ne font qu’afficher et envoyer.

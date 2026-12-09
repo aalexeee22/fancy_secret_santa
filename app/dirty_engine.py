@@ -113,7 +113,10 @@ class GameState:
             return BLOCK_PROTECTED
         if self.phase == PHASE_MAIN and gift_id == self.just_lost:
             return BLOCK_STEAL_BACK
-        if self.phase == PHASE_FINAL and self.is_locked(self.gifts[self.holder[self.current]]):
+        # La ultima șansă, cadoul propriu e fixat dacă e blocat sau dacă jucătorul e protejat:
+        # nici el nu-l mai poate da altcuiva.
+        if self.phase == PHASE_FINAL and (
+                self.is_locked(self.gifts[self.holder[self.current]]) or self.is_protected(self.current)):
             return BLOCK_OWN_LOCKED
         return None
 

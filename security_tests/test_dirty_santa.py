@@ -17,7 +17,7 @@ from app.dirty_engine import (
 )
 from app.sarmale import QuantumSarmale
 from app.dirty_santa import utcnow
-from app.models import DirtyGame, DirtyMove, DirtyPlayer
+from app.models import DirtyGame, DirtyGameSummary, DirtyMove, DirtyPlayer
 from app.services.dirty_cleanup import purge_dirty_games
 
 
@@ -88,10 +88,20 @@ class EngineTests(unittest.TestCase):
         apply_move(state, Move(seq=4, kind='steal', actor_id=3, target_seq=1))
         self.assertTrue(state.is_protected(2))
         apply_move(state, Move(seq=5, kind='open', actor_id=2))
-        # Ultima șansă: 1 poate lua doar de la cine nu e protejat.
+        # 1 e protejat, deci cadoul lui e fixat: nu mai are ultima șansă.
+        self.assertEqual(state.phase, PHASE_DONE)
+
+    def test_final_round_cannot_take_from_protected_players(self):
+        state = self.play([
+            dict(kind='open', actor_id=1),
+            dict(kind='open', actor_id=2),
+            dict(kind='steal', actor_id=3, target_seq=2),
+            dict(kind='open', actor_id=2),
+        ], robbed_limit=1)
+        # 2 a fost furat o dată, deci e protejat; 1 poate lua doar de la 3.
         self.assertEqual(state.phase, PHASE_FINAL)
-        self.assertEqual(state.stealable_ids(), [1])
-        self.assertEqual(state.block_reason(5), BLOCK_PROTECTED)
+        self.assertEqual(state.stealable_ids(), [2])
+        self.assertEqual(state.block_reason(4), BLOCK_PROTECTED)
 
     def test_without_robbed_limit_nobody_is_protected(self):
         state = self.play([
@@ -359,6 +369,53 @@ class ApiTests(unittest.TestCase):
         for bad in ({'steal_limit': 0}, {'steal_limit': 6}, {'steal_limit': True}, {'final_round': 'da'},
                     {'robbed_limit': 0}, {'robbed_limit': 6}, {'robbed_limit': '2'}):
             self.assertEqual(self.client.post('/api/dirty', json=bad).status_code, 400, bad)
+
+    def test_stats_count_only_finished_games_and_survive_cleanup(self):
+        code, host, joined, state = self.started(players=('Ana', 'Bogdan', 'Cristi'))
+        order = [p['id'] for p in state['players']]
+        first, second, third = (self.headers_of(joined, pid) for pid in order)
+        state = self.move(code, first, state['version'], kind='open').json
+        state = self.move(code, second, state['version'], kind='steal', gift_id=state['gifts'][0]['id']).json
+        state = self.move(code, first, state['version'], kind='open').json
+        state = self.move(code, third, state['version'], kind='open').json
+        state = self.move(code, first, state['version'], kind='keep').json
+        self.assertEqual(state['status'], 'finished')
+        self.started(players=('X', 'Y', 'Z'))  # în desfășurare: nu se numără
+        self.create()  # în lobby: nu se numără
+
+        def stats():
+            return self.client.get('/api/stats').json['dirty']
+
+        before = stats()
+        self.assertEqual(before['total_games'], 1)
+        self.assertEqual(before['total_players'], 3)
+        self.assertEqual(before['avg_players_per_game'], 3)
+        self.assertEqual(before['avg_steals_per_game'], 1)
+        self.assertEqual(before['moves'], {'open': 3, 'steal': 1, 'final_swap': 0, 'keep': 1})
+        self.assertEqual(before['most_stolen_gift'], 1)
+        self.assertEqual(len(before['recent_games']), 1)
+
+        # După ștergere rămân doar cifrele jocului terminat, fără porecle și fără cod.
+        DirtyGame.query.update({'updated_at': utcnow() - timedelta(hours=49)})
+        db.session.commit()
+        self.assertEqual(purge_dirty_games(), 3)
+        self.assertEqual(DirtyGameSummary.query.count(), 1)
+        self.assertEqual(stats(), before)
+        raw = self.client.get('/api/stats').get_data(as_text=True)
+        for secret in ('Ana', 'Bogdan', 'Cristi', code):
+            self.assertNotIn(secret, raw)
+
+    def test_game_finished_by_newer_rules_is_closed(self):
+        code, host, joined, state = self.started()
+        for pid in [p['id'] for p in state['players']]:
+            state = self.move(code, self.headers_of(joined, pid), state['version'], kind='open').json
+        self.assertEqual(state['status'], 'playing')  # ultima șansă pentru primul
+        # Ca după o schimbare de reguli: acum primul jucător e protejat.
+        DirtyGame.query.filter_by(code=code).update({'robbed_limit': 0})
+        db.session.commit()
+        state = self.client.get(f'/api/dirty/{code}', headers=host).json
+        self.assertEqual(state['status'], 'finished')
+        self.assertIsNotNone(state['finished_at'])
 
     def test_cleanup(self):
         now = utcnow()

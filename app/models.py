@@ -149,3 +149,21 @@ class DirtyMove(db.Model):
     target_seq = db.Column(db.Integer, nullable=True)  # cadoul luat = seq-ul mutării open
     by_host = db.Column(db.Boolean, nullable=False, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+
+class DirtyGameSummary(db.Model):
+    """Ce rămâne dintr-un joc Dirty Santa după ștergere: doar cifre, pentru statistici.
+
+    Fără porecle, fără cod, fără ordinea mutărilor: nu se poate afla cine a fost la petrecere.
+    """
+    __tablename__ = 'dirty_game_summaries'
+    id = db.Column(db.Integer, primary_key=True)
+    status = db.Column(db.String(16), nullable=False)  # lobby / playing / finished, la momentul ștergerii
+    player_count = db.Column(db.Integer, nullable=False, default=0)
+    phoneless_count = db.Column(db.Integer, nullable=False, default=0)
+    opens = db.Column(db.Integer, nullable=False, default=0)
+    steals = db.Column(db.Integer, nullable=False, default=0)
+    final_swaps = db.Column(db.Integer, nullable=False, default=0)
+    keeps = db.Column(db.Integer, nullable=False, default=0)
+    most_stolen = db.Column(db.Integer, nullable=False, default=0)  # furturile celui mai furat cadou
+    created_at = db.Column(db.DateTime, nullable=False)

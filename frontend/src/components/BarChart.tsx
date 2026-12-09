@@ -12,16 +12,18 @@ interface BarChartProps {
   color: string;
   /** afișat în locul graficului când toate valorile sunt 0 */
   empty: ReactNode;
+  /** pe fundal închis (Dirty Santa) */
+  dark?: boolean;
 }
 
-export default function BarChart({ data, order, labels = {}, title, color, empty }: BarChartProps) {
+export default function BarChart({ data, order, labels = {}, title, color, empty, dark = false }: BarChartProps) {
   const entries = order.filter(label => label in data).map(label => [label, data[label]] as const);
   const max = Math.max(...entries.map(([, v]) => v), 1);
   const isEmpty = entries.every(([, v]) => v === 0);
 
   return (
-    <Card style={{ height: '100%', boxShadow: '0 4px 24px rgba(0,0,0,0.07)' }} styles={{ body: { padding: 24 } }}>
-      <h2 style={{ fontFamily: 'Georgia, serif', marginBottom: 20, color: '#2c3e50', fontSize: '1.1rem' }}>{title}</h2>
+    <Card style={{ height: '100%', boxShadow: dark ? '0 6px 24px rgba(0,0,0,0.35)' : '0 4px 24px rgba(0,0,0,0.07)', ...(dark && { background: '#1c1c24', borderColor: 'rgba(255,255,255,0.09)' }) }} styles={{ body: { padding: 24 } }}>
+      <h2 style={{ fontFamily: 'Georgia, serif', marginBottom: 20, color: dark ? '#f4efe6' : '#2c3e50', fontSize: '1.1rem' }}>{title}</h2>
       {isEmpty ? empty : (
         <RevealOnScroll>
           <div role="list" style={{ display: 'flex', alignItems: 'flex-end', gap: 12, height: 160 }}>
@@ -37,7 +39,7 @@ export default function BarChart({ data, order, labels = {}, title, color, empty
                     transitionDelay: `${i * 90}ms`,
                   }}
                 />
-                <span style={{ fontSize: '0.7rem', color: '#7f8c8d', textAlign: 'center', lineHeight: 1.2, minHeight: '1.7em' }}>{labels[label] ?? label}</span>
+                <span style={{ fontSize: '0.7rem', color: dark ? 'rgba(244,239,230,0.7)' : '#7f8c8d', textAlign: 'center', lineHeight: 1.2, minHeight: '1.7em' }}>{labels[label] ?? label}</span>
               </div>
             ))}
           </div>

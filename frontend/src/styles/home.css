@@ -131,23 +131,120 @@
   margin-top: 32px;
 }
 
-/* Secțiunea Dirty Santa, mai jos pe pagină */
-.home-dirty {
-  padding: 90px 20px;
+@media (max-width: 760px) {
+  .home-hero {
+    background:
+      radial-gradient(ellipse at 85% 85%, rgba(200, 16, 46, 0.35), transparent 45%),
+      linear-gradient(180deg, #8B0000 0%, #C0392B 18%, #1a5c2a 46%, #16161c 54%, #0c0c10 100%);
+  }
+  .home-halves { grid-template-columns: 1fr; gap: 20px; }
+  .home-half {
+    padding: 24px 20px;
+    border-radius: 20px;
+    background: rgba(0, 0, 0, 0.22);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-flip > span, .home-face > * { animation-name: homeFade; animation-timing-function: linear; }
+}
+
+.home-half h2 { display: inline-flex; align-items: center; gap: 10px; }
+.home-half__face { display: inline-flex; font-size: 1.15em; line-height: 1; }
+.home-half--dirty .home-half__face { filter: drop-shadow(0 0 6px rgba(255, 200, 61, 0.55)); }
+
+/* Cum funcționează: toți pașii unui joc; secțiunea trece singură de la un joc la altul. */
+.home-guide {
+  padding: 40px 20px 90px;
+  scroll-margin-top: 64px;
+  transition: background 0.5s ease;
+  background: #FFF8F0;
+}
+.home-guide--dirty {
   color: #f4efe6;
   background:
     radial-gradient(ellipse at 15% 0%, rgba(200, 16, 46, 0.28), transparent 55%),
     radial-gradient(ellipse at 90% 100%, rgba(255, 200, 61, 0.1), transparent 50%),
     linear-gradient(180deg, #16161c 0%, #0c0c10 100%);
 }
-.home-dirty__inner { max-width: 980px; margin: 0 auto; }
-.home-dirty h2 {
+.home-guide__inner { max-width: 980px; margin: 0 auto; }
+
+.home-guide__bar { display: flex; justify-content: center; align-items: center; gap: 10px; }
+.home-games {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #f0e6da;
+}
+.home-guide--dirty .home-games { background: rgba(255, 255, 255, 0.08); }
+.home-games button {
+  border: 0;
+  background: transparent;
+  color: #4a5a6a;
+  font: inherit;
+  font-weight: 600;
+  padding: 9px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.home-guide--dirty .home-games button { color: rgba(244, 239, 230, 0.75); }
+.home-games button.is-secret { background: #fff; color: #C0392B; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); }
+.home-games button.is-dirty { background: #ffc83d; color: #16161c; }
+.home-games button:focus-visible, .home-guide__pause:focus-visible { outline: 2px solid #C0392B; outline-offset: 2px; }
+.home-guide__pause {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid #e6d9c8;
+  background: #fff;
+  color: #2c3e50;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.home-guide--dirty .home-guide__pause { background: transparent; border-color: rgba(255, 255, 255, 0.2); color: #f4efe6; }
+
+.home-guide__timer {
+  width: 220px;
+  max-width: 60%;
+  height: 4px;
+  margin: 12px auto 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.08);
+}
+.home-guide--dirty .home-guide__timer { background: rgba(255, 255, 255, 0.12); }
+.home-guide__timer span {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: #C0392B;
+  animation: homeSlideTimer var(--slide-time, 20s) linear forwards;
+}
+.home-guide--dirty .home-guide__timer span { background: #ffc83d; }
+.home-guide__timer span.is-paused { animation-play-state: paused; opacity: 0.45; }
+@keyframes homeSlideTimer {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.home-guide__panel { animation: homeSlideIn 0.45s ease-out; }
+.home-guide__head { text-align: center; margin: 36px 0 40px; }
+.home-guide__head h2 {
   font-family: Georgia, serif;
   font-size: clamp(2rem, 5vw, 2.5rem);
-  color: #f4efe6;
+  color: #2c3e50;
   margin: 12px 0 8px;
 }
-.home-dirty__intro { color: rgba(244, 239, 230, 0.62); font-size: 1.1rem; }
+.home-guide__head p { color: #7f8c8d; font-size: 1.1rem; margin: 0; }
+.home-guide--dirty .home-guide__head h2 { color: #f4efe6; }
+.home-guide--dirty .home-guide__head p { color: rgba(244, 239, 230, 0.62); }
+.home-guide__cta { text-align: center; margin-top: 40px; }
+
+/* Pașii Dirty Santa */
 .home-dirty__elf { filter: drop-shadow(0 6px 18px rgba(255, 200, 61, 0.3)); }
 .home-dirty__steps {
   display: grid;
@@ -176,25 +273,33 @@
 }
 .home-dirty__step p { color: rgba(244, 239, 230, 0.85); line-height: 1.7; margin: 12px 0 0; }
 
+/* Bine de știut, jos de tot. */
+.home-faq-section { background: #fff; padding: 64px 20px 72px; }
+.home-faq-section__inner { max-width: 820px; margin: 0 auto; }
+.home-faq-section h2 { font-family: Georgia, serif; font-size: clamp(1.8rem, 4.5vw, 2.2rem); color: #2c3e50; text-align: center; margin: 0 0 28px; }
+.home-faqs { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.home-faq h3 { font-family: Georgia, serif; font-size: 1.15rem; color: #2c3e50; margin: 0 0 10px; }
+.home-faq details {
+  background: #FFF8F0;
+  border: 1px solid #efe4d6;
+  border-radius: 14px;
+  padding: 14px 18px;
+  margin-bottom: 10px;
+}
+.home-faq summary { cursor: pointer; font-weight: 600; color: #2c3e50; }
+.home-faq details[open] summary { margin-bottom: 8px; }
+.home-faq p { color: #5d6d7e; line-height: 1.6; margin: 0; }
+
+@keyframes homeSlideIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
 @media (max-width: 760px) {
-  .home-hero {
-    background:
-      radial-gradient(ellipse at 85% 85%, rgba(200, 16, 46, 0.35), transparent 45%),
-      linear-gradient(180deg, #8B0000 0%, #C0392B 18%, #1a5c2a 46%, #16161c 54%, #0c0c10 100%);
-  }
-  .home-halves { grid-template-columns: 1fr; gap: 20px; }
-  .home-half {
-    padding: 24px 20px;
-    border-radius: 20px;
-    background: rgba(0, 0, 0, 0.22);
-  }
   .home-dirty__steps { grid-template-columns: 1fr; }
+  .home-faqs { grid-template-columns: 1fr; }
+  .home-games button { padding: 8px 12px; font-size: 0.9rem; }
 }
-
 @media (prefers-reduced-motion: reduce) {
-  .home-flip > span, .home-face > * { animation-name: homeFade; animation-timing-function: linear; }
+  .home-guide__panel { animation: none; }
 }
-
-.home-half h2 { display: inline-flex; align-items: center; gap: 10px; }
-.home-half__face { display: inline-flex; font-size: 1.15em; line-height: 1; }
-.home-half--dirty .home-half__face { filter: drop-shadow(0 0 6px rgba(255, 200, 61, 0.55)); }

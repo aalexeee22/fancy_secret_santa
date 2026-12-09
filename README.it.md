@@ -211,7 +211,7 @@ La pagina `/dirty-santa` (😈 nel menu) è un gioco da festa dal vivo: tutti so
 4. La catena di furti finisce quando qualcuno apre un regalo nuovo. Poi tocca al giocatore successivo nell’ordine.
 5. **Limite per regalo** (1–5, predefinito 3): dopo tanti furti, il regalo si blocca 🔒 a chi ce l’ha.
 6. **Limite per persona** (1–5, predefinito 3): chi è stato derubato tante volte è protetto 🛡️ e nessuno può più rubargli niente.
-7. **Ultima occasione** (facoltativa): quando tutti hanno un regalo, il primo giocatore può fare scambio con un regalo non bloccato di qualcuno non protetto, oppure tenersi il suo.
+7. **Ultima occasione** (facoltativa): quando tutti hanno un regalo, il primo giocatore può fare scambio con un regalo non bloccato di qualcuno non protetto, oppure tenersi il suo. Se il suo regalo è bloccato o lui è protetto 🛡️, il suo regalo resta fisso e il turno salta.
 8. Alla fine arrivano i premi: il ladro più grande, il regalo più conteso e lo sfortunato della serata.
 
 L’organizzatore può annullare l’ultima mossa (↩️) e ricollegare un giocatore che ha cambiato telefono. Il server controlla ogni mossa; i telefoni si limitano a mostrare e inviare.

@@ -50,6 +50,23 @@ export interface Stats {
     is_drawn: boolean;
     created_at: string;
   }[];
+  dirty: DirtyStats;
+}
+
+export interface DirtyStats {
+  total_games: number;
+  total_players: number;
+  phoneless_players: number;
+  avg_players_per_game: number;
+  avg_steals_per_game: number;
+  most_stolen_gift: number;
+  moves: Record<'open' | 'steal' | 'final_swap' | 'keep', number>;
+  game_size_distribution: Record<string, number>;
+  recent_games: {
+    player_count: number;
+    steals: number;
+    created_at: string;
+  }[];
 }
 
 // Calendarul de advent: filmul vine doar pentru ușițele deschise și cea de azi.

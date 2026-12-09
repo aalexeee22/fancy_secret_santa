@@ -152,7 +152,8 @@ export function Results({ game, big = false }: { game: DirtyGameState; big?: boo
   const limit = game.settings.steal_limit;
   const names = (ids: number[] | null | undefined) => (ids ?? []).map(id => nicknameOf(game, id)).join(', ');
   const awards = game.awards;
-  const mostWanted = (awards?.most_wanted_gift ?? []).map(id => `🎁 #${giftOf(game, id)?.number ?? '?'}`).join(', ');
+  // Câștigătorul e cine a rămas la final cu cadoul cel mai furat.
+  const mostWanted = names((awards?.most_wanted_gift ?? []).map(id => giftOf(game, id)?.holder_id ?? 0));
   const steals = (id: number) => game.gifts.find(g => g.id === id)?.steals ?? 0;
 
   const list = [
@@ -222,11 +223,12 @@ export function RulesCard({ game }: { game: DirtyGameState }) {
 
 export function LiveDot({ connection }: { connection: string }) {
   const { t } = useI18n();
-  const live = connection === 'live';
+  // Cât timp conexiunea merge nu arătăm nimic; apare doar când se reconectează.
+  if (connection === 'live') return null;
   return (
-    <span className={`dirty-live ${live ? '' : 'dirty-live--off'}`}>
+    <span className="dirty-live dirty-live--off">
       <span className="dirty-live__dot" aria-hidden="true" />
-      {live ? t.dirty.live : t.dirty.reconnecting}
+      {t.dirty.reconnecting}
     </span>
   );
 }
