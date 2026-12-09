@@ -1,8 +1,15 @@
 /* Pagina principală: jumătate Secret Santa (roșu-verde), jumătate Dirty Santa (negru, roșu închis, auriu). */
 
+/*
+ * Partea de sus umple exact ecranul (fără navbar), oricât de mare ar fi; troianul
+ * stă imediat sub marginea ecranului (--drift) și apare abia când dai scroll.
+ */
 .home-hero {
+  --drift: 110px;
   position: relative;
   overflow: hidden;
+  box-sizing: border-box;
+  padding-bottom: var(--drift);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -133,6 +140,7 @@
 
 @media (max-width: 760px) {
   .home-hero {
+    --drift: 60px;
     background:
       radial-gradient(ellipse at 85% 85%, rgba(200, 16, 46, 0.35), transparent 45%),
       linear-gradient(180deg, #8B0000 0%, #C0392B 18%, #1a5c2a 46%, #16161c 54%, #0c0c10 100%);
@@ -153,21 +161,52 @@
 .home-half__face { display: inline-flex; font-size: 1.15em; line-height: 1; }
 .home-half--dirty .home-half__face { filter: drop-shadow(0 0 6px rgba(255, 200, 61, 0.55)); }
 
+/* Marginile ondulate dintre secțiuni (SnowEdge). */
+.snow-edge {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 90px;
+  pointer-events: none;
+  z-index: 1;
+}
+.snow-edge__front { fill: var(--edge); transition: fill 0.5s ease; }
+.snow-edge__back { fill: #fff; opacity: 0.35; }
+.home-hero__drift { height: var(--drift); }
+/* Crenguțele de jos stau deasupra troianului, în partea vizibilă. */
+.home-hero .xmas-branch--bl, .home-hero .xmas-branch--br { bottom: calc(var(--drift) - 30px); }
+
+/* Fulgii din hero se estompează spre troian, în loc să fie tăiați de margine. */
+.home-hero .xmas-snow {
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - var(--drift) - 120px), transparent calc(100% - var(--drift) * 0.4));
+  mask-image: linear-gradient(180deg, #000 calc(100% - var(--drift) - 120px), transparent calc(100% - var(--drift) * 0.4));
+}
+
 /* Cum funcționează: toți pașii unui joc; secțiunea trece singură de la un joc la altul. */
 .home-guide {
-  padding: 40px 20px 90px;
+  position: relative;
+  overflow: hidden;
+  padding: 40px 20px 150px;
   scroll-margin-top: 64px;
   transition: background 0.5s ease;
   background: #FFF8F0;
 }
 .home-guide--dirty {
   color: #f4efe6;
+  /* Sus e exact culoarea troianului (#16161c); strălucirea roșie începe mai jos, ca să nu se vadă cusătura. */
   background:
-    radial-gradient(ellipse at 15% 0%, rgba(200, 16, 46, 0.28), transparent 55%),
+    radial-gradient(ellipse 70% 45% at 15% 30%, rgba(200, 16, 46, 0.24), transparent 70%),
     radial-gradient(ellipse at 90% 100%, rgba(255, 200, 61, 0.1), transparent 50%),
     linear-gradient(180deg, #16161c 0%, #0c0c10 100%);
 }
-.home-guide__inner { max-width: 980px; margin: 0 auto; }
+.home-guide__inner { position: relative; z-index: 1; max-width: 980px; margin: 0 auto; }
+/* Ninsoarea de aici apare treptat sus, sub troian, și se stinge spre valul de jos. */
+.home-guide .xmas-snow {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12%, #000 80%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 12%, #000 80%, transparent 100%);
+}
+.home-guide--secret .xmas-snow { opacity: 0.7; }
 
 .home-guide__bar { display: flex; justify-content: center; align-items: center; gap: 10px; }
 .home-games {
@@ -274,19 +313,42 @@
 .home-dirty__step p { color: rgba(244, 239, 230, 0.85); line-height: 1.7; margin: 12px 0 0; }
 
 /* Bine de știut, jos de tot. */
-.home-faq-section { background: #fff; padding: 64px 20px 72px; }
+.home-faq-section {
+  position: relative;
+  overflow: hidden;
+  padding: 40px 20px 150px;
+  background:
+    radial-gradient(ellipse 60% 50% at 85% 20%, rgba(213, 165, 56, 0.12), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 10% 60%, rgba(192, 57, 43, 0.06), transparent 70%),
+    linear-gradient(180deg, #F3ECE3 0%, #E8EDF1 100%);
+}
+/* Spre footer: un amurg scurt deasupra orizontului. */
+.home-faq-section::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 160px;
+  background: linear-gradient(180deg, rgba(15, 42, 34, 0) 0%, rgba(15, 42, 34, 0.06) 60%, rgba(15, 42, 34, 0.14) 100%);
+  pointer-events: none;
+}
+.home-faq-section__inner { position: relative; z-index: 1; }
 .home-faq-section__inner { max-width: 820px; margin: 0 auto; }
 .home-faq-section h2 { font-family: Georgia, serif; font-size: clamp(1.8rem, 4.5vw, 2.2rem); color: #2c3e50; text-align: center; margin: 0 0 28px; }
 .home-faqs { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 .home-faq h3 { font-family: Georgia, serif; font-size: 1.15rem; color: #2c3e50; margin: 0 0 10px; }
 .home-faq details {
-  background: #FFF8F0;
-  border: 1px solid #efe4d6;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(213, 165, 56, 0.25);
+  box-shadow: 0 4px 14px rgba(43, 62, 80, 0.06);
   border-radius: 14px;
   padding: 14px 18px;
   margin-bottom: 10px;
 }
 .home-faq summary { cursor: pointer; font-weight: 600; color: #2c3e50; }
+.home-faq details:hover { border-color: rgba(213, 165, 56, 0.55); }
+.home-faq details[open] { background: #fff; border-left: 4px solid #C0392B; }
 .home-faq details[open] summary { margin-bottom: 8px; }
 .home-faq p { color: #5d6d7e; line-height: 1.6; margin: 0; }
 
@@ -296,6 +358,9 @@
 }
 
 @media (max-width: 760px) {
+  .snow-edge { height: 48px; }
+  .home-guide { padding-bottom: 100px; }
+  .home-faq-section { padding-bottom: 100px; }
   .home-dirty__steps { grid-template-columns: 1fr; }
   .home-faqs { grid-template-columns: 1fr; }
   .home-games button { padding: 8px 12px; font-size: 0.9rem; }

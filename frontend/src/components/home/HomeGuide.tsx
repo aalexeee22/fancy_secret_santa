@@ -3,6 +3,8 @@ import { Card, Col, Row } from 'antd';
 import { FestiveLink } from '../christmas/FestiveButton';
 import RevealOnScroll from '../christmas/RevealOnScroll';
 import ThiefCharacter from '../dirty/ThiefCharacter';
+import ChristmasSnow from '../christmas/ChristmasSnow';
+import SnowEdge from './SnowEdge';
 import { useI18n } from '../../i18n/i18nContext';
 
 export type GuideGame = 'secret' | 'dirty';
@@ -116,6 +118,8 @@ export default function HomeGuide({ game, onGame }: { game: GuideGame; onGame: (
       className={`home-guide home-guide--${game}`}
       aria-roledescription="carousel"
     >
+      {/* Ninsoarea continuă și aici, mai rară; fulgii apar treptat sub troian. */}
+      <ChristmasSnow key={game} tone={game === 'dirty' ? 'light' : 'ice'} density={0.3} fall="1400px" />
       <div className="home-guide__inner">
         <div className="home-guide__bar">
           <div className="home-games" role="tablist">
@@ -154,6 +158,7 @@ export default function HomeGuide({ game, onGame }: { game: GuideGame; onGame: (
           {game === 'secret' ? <SecretSteps hover={hover} /> : <DirtySteps hover={hover} />}
         </div>
       </div>
+      <SnowEdge color="#F3ECE3" className="home-guide__edge" />
     </section>
   );
 }
@@ -167,6 +172,7 @@ export function HomeFaq() {
   ];
   return (
     <section className="home-faq-section">
+      <ChristmasSnow tone="ice" density={0.2} fall="700px" />
       <div className="home-faq-section__inner">
         <h2>{t.home.faqTitle}</h2>
         <div className="home-faqs">

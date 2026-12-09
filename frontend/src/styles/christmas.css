@@ -637,7 +637,33 @@ g.xmas-hanging { transform-box: fill-box; }
 @keyframes xmas-spin { to { transform: rotate(360deg); } }
 
 /* ---------- Footer de iarnă ---------- */
-.xmas-footer { position: relative; overflow: hidden; background: linear-gradient(180deg, #0f2a22, var(--xmas-green)); color: rgba(255, 255, 255, 0.85); }
+/*
+ * Subsolul urcă peste ultimii --horizon pixeli ai paginii: acolo e doar valul orizontului,
+ * restul e transparent, deci se vede fundalul paginii, oricare ar fi el.
+ */
+.xmas-footer {
+  --horizon: 64px;
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+  margin-top: calc(-1 * var(--horizon));
+  padding-top: var(--horizon);
+  background: linear-gradient(180deg, transparent var(--horizon), #0f2a22 var(--horizon), var(--xmas-green));
+  color: rgba(255, 255, 255, 0.85);
+  pointer-events: none;
+}
+.xmas-footer__text { pointer-events: auto; }
+.xmas-footer__horizon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(var(--horizon) + 1px);
+  fill: #0f2a22;
+}
+@media (max-width: 760px) {
+  .xmas-footer { --horizon: 40px; }
+}
 .xmas-footer__scene { display: block; width: 100%; height: 150px; }
 .xmas-footer__window { animation: xmas-window 3.5s ease-in-out infinite; }
 @keyframes xmas-window {

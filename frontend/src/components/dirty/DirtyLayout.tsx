@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ConfigProvider, theme } from 'antd';
+import ChristmasSnow from '../christmas/ChristmasSnow';
 import '../../styles/dirty.css';
 
 const DIRTY = {
@@ -26,7 +27,11 @@ export default function DirtyLayout({ children, wide = false }: { children: Reac
         },
       }}
     >
-      <div className={`dirty-page ${wide ? 'dirty-page--wide' : ''}`}>{children}</div>
+      <div className={`dirty-page ${wide ? 'dirty-page--wide' : ''}`}>
+        {/* Ninge discret și aici, pe tot ecranul, în spatele jocului. */}
+        <ChristmasSnow tone="light" fixed density={0.45} />
+        {children}
+      </div>
     </ConfigProvider>
   );
 }

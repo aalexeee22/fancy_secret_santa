@@ -5,6 +5,7 @@ import FloatingOrnaments from '../components/christmas/FloatingOrnaments';
 import Character from '../components/christmas/Character';
 import ThiefCharacter from '../components/dirty/ThiefCharacter';
 import HomeGuide, { HomeFaq, type GuideGame } from '../components/home/HomeGuide';
+import SnowEdge from '../components/home/SnowEdge';
 import { useI18n } from '../i18n/i18nContext';
 import '../styles/home.css';
 
@@ -58,10 +59,13 @@ export default function Home() {
           </div>
         </div>
 
+        {/* Troianul de la bază: are culoarea secțiunii de dedesubt (crem sau negru). */}
+        <SnowEdge variant="drift" color={game === 'dirty' ? '#16161c' : '#FFF8F0'} className="home-hero__drift" />
+
         {/* Scroll cue */}
         <a href="#cum-functioneaza" className="scroll-cue" style={{
           position: 'absolute',
-          bottom: 28,
+          bottom: 'calc(var(--drift) + 22px)',
           left: '50%',
           transform: 'translateX(-50%)',
           color: 'rgba(255,255,255,0.85)',
@@ -72,7 +76,7 @@ export default function Home() {
           flexDirection: 'column',
           alignItems: 'center',
           gap: 4,
-          zIndex: 1,
+          zIndex: 2,
         }}>
           {t.home.howItWorks}
           <span className="scroll-arrow" style={{ fontSize: '1.4rem', lineHeight: 1 }}>↓</span>
@@ -84,8 +88,8 @@ export default function Home() {
 
       <style>{`
         .home-hero {
-          min-height: calc(100vh - ${NAVBAR_HEIGHT}px);
-          min-height: calc(100svh - ${NAVBAR_HEIGHT}px);
+          min-height: calc(100vh - ${NAVBAR_HEIGHT}px + var(--drift));
+          min-height: calc(100svh - ${NAVBAR_HEIGHT}px + var(--drift));
         }
         .scroll-arrow { animation: cueBounce 1.6s ease-in-out infinite; }
         @keyframes cueBounce {

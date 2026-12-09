@@ -29,3 +29,6 @@ tests.md
 
 # Sursa calendarului de advent (postere mari); după import totul e în baza de date
 movies/
+
+# Imaginea Docker exportată pentru server (README: Update pe server)
+*.tar.gz

@@ -16,7 +16,9 @@
     radial-gradient(ellipse at 90% 100%, rgba(255, 200, 61, 0.1), transparent 50%),
     linear-gradient(180deg, #16161c 0%, #0c0c10 100%);
 }
-.dirty-page > * { max-width: 760px; margin-left: auto; margin-right: auto; }
+.dirty-page > * { position: relative; z-index: 1; max-width: 760px; margin-left: auto; margin-right: auto; }
+/* Ninsoarea stă pe tot ecranul, în spatele conținutului. */
+.dirty-page > .xmas-snow { position: fixed; inset: 0; z-index: 0; max-width: none; margin: 0; opacity: 0.7; }
 .dirty-page--wide > * { max-width: 1400px; }
 
 .dirty-page h1, .dirty-page h2, .dirty-page h3 { color: var(--dirty-text); font-family: Georgia, serif; line-height: 1.2; }
