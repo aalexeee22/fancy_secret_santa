@@ -99,6 +99,15 @@ class AdventTests(unittest.TestCase):
             ok = self.client.get('/api/advent/1/poster')
         self.assertEqual(ok.mimetype, 'image/webp')
         self.assertIn('max-age', ok.headers['Cache-Control'])
+        # Browserul care îl are deja primește 304, fără poster.
+        with self.at(2026, 12, 2, 10, 0):
+            again = self.client.get('/api/advent/1/poster', headers={'If-None-Match': ok.headers['ETag']})
+        self.assertEqual(again.status_code, 304)
+        # Lista dă versiunea posterului (pentru cache), dar nu și posterul în sine.
+        with self.at(2026, 12, 2, 10, 0):
+            first = self.client.get('/api/advent').json['doors'][0]['movie']
+        self.assertTrue(first['has_poster'])
+        self.assertEqual(first['poster_version'], len(b'poster'))
         with self.at(2026, 12, 2, 10, 0):
             self.assertEqual(self.client.get('/api/advent').headers['Cache-Control'], 'no-store')
 

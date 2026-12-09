@@ -7,7 +7,8 @@ import os
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
-from flask import Blueprint, Response, jsonify
+from flask import Blueprint, Response, jsonify, request
+from sqlalchemy import func
 
 from . import limiter
 from .models import AdventMovie, db
@@ -19,7 +20,9 @@ BONUS_DAY = 26
 # Ziua de calendar „după Crăciun”: în ianuarie toate ușițele rămân deschise.
 ALL_OPEN = 32
 DEFAULT_TIMEZONE = 'Europe/Bucharest'
-POSTER_CACHE_SECONDS = 24 * 60 * 60
+# Adresa posterului are o versiune (?v=...), deci browserul îl poate păstra mult:
+# la un import nou se schimbă versiunea și se cere posterul nou.
+POSTER_CACHE_SECONDS = 30 * 24 * 60 * 60
 
 
 def _timezone():
@@ -58,7 +61,9 @@ def door_state(day, today):
 @limiter.limit('120 per minute')
 def advent_calendar():
     today, days_until = advent_today()
-    movies = {m.day: m for m in AdventMovie.query.all()}
+    # Fără posterele în sine (câteva sute de KB): doar dacă există și o versiune pentru cache.
+    rows = db.session.query(AdventMovie.day, AdventMovie.info, func.length(AdventMovie.poster)).all()
+    movies = {day: (info, size) for day, info, size in rows}
     doors = []
     for day in range(1, BONUS_DAY + 1):
         state = door_state(day, today)
@@ -67,9 +72,12 @@ def advent_calendar():
         door = {'day': day, 'state': state, 'bonus': day == BONUS_DAY}
         movie = movies.get(day)
         if state != 'locked' and movie is not None:
+            info, poster_size = movie
             door['movie'] = {
-                **movie.info,
-                'has_poster': movie.poster is not None,
+                **info,
+                'has_poster': poster_size is not None,
+                # Se schimbă când se reimportă posterul; intră în adresa lui, pentru cache.
+                'poster_version': poster_size,
             }
         doors.append(door)
     db.session.rollback()
@@ -92,7 +100,8 @@ def advent_poster(day):
     if movie is None or movie.poster is None:
         return jsonify({'error': 'not found'}), 404
     response = Response(movie.poster, mimetype=movie.poster_type or 'image/webp')
-    # Ziua deschisă rămâne deschisă, deci posterul poate sta în browser o zi.
-    response.headers['Cache-Control'] = f'private, max-age={POSTER_CACHE_SECONDS}'
+    # Ziua deschisă rămâne deschisă, deci posterul poate sta în browser; adresa are versiunea lui.
+    response.headers['Cache-Control'] = f'private, max-age={POSTER_CACHE_SECONDS}, immutable'
+    response.set_etag(f'{day}-{len(movie.poster)}')
     db.session.rollback()
-    return response
+    return response.make_conditional(request)

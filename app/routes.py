@@ -10,6 +10,7 @@ from .services.santa_service import SantaService
 from .services.email_service import EmailService, SMTP_SELECTIONS
 from .services.delivery_service import enqueue_assignments, notify_worker
 from .i18n import request_language, t
+import mimetypes
 import os
 
 bp = Blueprint('main', __name__)
@@ -381,14 +382,39 @@ def health():
     return jsonify({'status': 'ok'})
 
 
+# Fișierele din assets/ au în nume un hash al conținutului (Vite), deci nu se schimbă
+# niciodată: browserul le poate păstra un an. index.html se verifică mereu, ca după un
+# update să se vadă imediat versiunea nouă.
+ASSET_CACHE = 'public, max-age=31536000, immutable'
+# Variantele .gz se fac o singură dată, la construirea imaginii (Dockerfile).
+COMPRESSIBLE = ('.js', '.css', '.svg', '.html', '.json', '.txt')
+
+
+def send_built(path):
+    """Trimite un fișier din frontend/dist: comprimat, dacă browserul acceptă și există .gz."""
+    response = None
+    if path.endswith(COMPRESSIBLE):
+        if 'gzip' in request.headers.get('Accept-Encoding', '') and os.path.exists(os.path.join(FRONTEND_DIST, path + '.gz')):
+            response = send_from_directory(FRONTEND_DIST, path + '.gz', mimetype=mimetypes.guess_type(path)[0])
+            response.headers['Content-Encoding'] = 'gzip'
+        else:
+            response = send_from_directory(FRONTEND_DIST, path)
+        response.headers['Vary'] = 'Accept-Encoding'
+    else:
+        response = send_from_directory(FRONTEND_DIST, path)
+    if path.startswith('assets/'):
+        response.headers['Cache-Control'] = ASSET_CACHE
+    return response
+
+
 @bp.route('/', defaults={'path': ''})
 @bp.route('/<path:path>')
 def serve_react(path):
     if path == 'api' or path.startswith('api/'):
         return jsonify({'error': t('api_route_missing')}), 404
-    if path and os.path.exists(os.path.join(FRONTEND_DIST, path)):
-        return send_from_directory(FRONTEND_DIST, path)
+    if path and os.path.isfile(os.path.join(FRONTEND_DIST, path)):
+        return send_built(path)
     index_path = os.path.join(FRONTEND_DIST, 'index.html')
     if os.path.exists(index_path):
-        return send_from_directory(FRONTEND_DIST, 'index.html')
+        return send_built('index.html')
     return jsonify({'message': 'API is running. Build the React frontend to serve the UI.'}), 200

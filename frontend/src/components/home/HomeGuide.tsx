@@ -41,17 +41,17 @@ function SecretSteps({ hover }: { hover: HoverProps }) {
             <Col xs={24} md={12} key={step.title}>
               <RevealOnScroll delay={i * 120} style={{ height: '100%' }}>
                 <Card
-                  className="advent-card xmas-hover-lift"
+                  className="home-door-card xmas-hover-lift"
                   style={{ borderLeft: `4px solid ${color}`, boxShadow: '0 8px 32px rgba(0,0,0,0.06)', '--door': color } as CSSProperties}
                   styles={{ body: { padding: '24px 26px' } }}
                 >
                   <div style={{ display: 'flex', gap: 18, alignItems: 'center', marginBottom: 14 }}>
-                    <div className="advent-door" aria-hidden="true">
-                      <div className="advent-door__back">{icon}</div>
-                      <div className="advent-door__front" style={{ transitionDelay: `${300 + i * 250}ms` }}>{i + 1}</div>
+                    <div className="home-door" aria-hidden="true">
+                      <div className="home-door__back">{icon}</div>
+                      <div className="home-door__front" style={{ transitionDelay: `${300 + i * 250}ms` }}>{i + 1}</div>
                     </div>
                     <div>
-                      <span className="advent-number" style={{ animationDelay: `${300 + i * 250}ms` }}>{t.home.door(i + 1)}</span>
+                      <span className="home-door-number" style={{ animationDelay: `${300 + i * 250}ms` }}>{t.home.door(i + 1)}</span>
                       <h3 style={{ fontFamily: 'Georgia, serif', color: '#2c3e50', fontSize: '1.3rem', lineHeight: 1.25 }}>{step.title}</h3>
                     </div>
                   </div>

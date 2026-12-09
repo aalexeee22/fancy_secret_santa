@@ -350,6 +350,7 @@
   align-items: center;
 }
 .advent-card__poster {
+  position: relative;
   aspect-ratio: 2 / 3;
   border-radius: 12px;
   overflow: hidden;
@@ -489,4 +490,36 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Posterul care se încarcă: lumină caldă care trece peste, nu un dreptunghi negru. */
+.advent-poster { opacity: 0; transition: opacity 0.45s ease; }
+.advent-poster.is-loaded { opacity: 1; }
+.advent-poster-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: clamp(1.2rem, 3vw, 2.4rem);
+  background: radial-gradient(circle at 50% 40%, #7a4419, #2e1609);
+}
+.advent-poster-loading > span { animation: advent-poster-pulse 1.6s ease-in-out infinite; }
+.advent-poster-loading::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 214, 120, 0.28) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: advent-poster-shimmer 1.6s ease-in-out infinite;
+}
+@keyframes advent-poster-shimmer { to { transform: translateX(100%); } }
+@keyframes advent-poster-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.75; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .advent-poster { transition: none; }
+  .advent-poster-loading > span, .advent-poster-loading::after { animation: none; }
 }

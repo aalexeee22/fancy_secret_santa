@@ -76,6 +76,8 @@ export interface AdventMovie {
   trailer_link?: string;
   movie_link?: string;
   has_poster: boolean;
+  /** se schimbă când se reimportă posterul (pentru cache) */
+  poster_version?: number | null;
 }
 
 export interface AdventDoor {

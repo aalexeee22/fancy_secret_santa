@@ -241,7 +241,7 @@ export default function Advent() {
         aria-label={labelOf(door, visual)}
         title={door.movie && showPoster ? door.movie.title : undefined}
       >
-        {showPoster && <img className="advent-tile__poster" src={adventPosterUrl(door.day)} alt="" loading="lazy" />}
+        {showPoster && <AdventPoster className="advent-tile__poster" src={adventPosterUrl(door.day, door.movie?.poster_version)} lazy />}
         <span className="advent-tile__number" aria-hidden="true">{door.bonus ? '🎁' : door.day}</span>
         {door.state === 'locked' && <img className="advent-tile__padlock" src={padlock} alt="" draggable={false} />}
       </button>
@@ -271,7 +271,7 @@ export default function Advent() {
         {showInside && (
           <span className="advent-door__inside">
             {door.movie?.has_poster ? (
-              <img src={adventPosterUrl(door.day)} alt="" loading="lazy" />
+              <AdventPoster src={adventPosterUrl(door.day, door.movie?.poster_version)} lazy />
             ) : (
               <span className="advent-door__placeholder" aria-hidden="true">🎬</span>
             )}
@@ -341,10 +341,33 @@ export default function Advent() {
       <MovieModal
         door={shown}
         dateLabel={shown ? formatDay(shown.day) : ''}
-        posterUrl={shown?.movie?.has_poster ? adventPosterUrl(shown.day) : undefined}
+        posterUrl={shown?.movie?.has_poster ? adventPosterUrl(shown.day, shown.movie.poster_version) : undefined}
         onClose={() => setShown(null)}
       />
     </div>
+  );
+}
+
+/**
+ * Posterul unui film: până se încarcă (pe un server lent, câteva secunde) se vede o lumină
+ * caldă care pulsează, cu 🎬, nu un dreptunghi negru; apoi posterul apare lin.
+ */
+function AdventPoster({ src, alt = '', className = '', lazy = false }: { src: string; alt?: string; className?: string; lazy?: boolean }) {
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const loaded = loadedSrc === src;
+  return (
+    <>
+      {!loaded && <span className="advent-poster-loading" aria-hidden="true"><span>🎬</span></span>}
+      <img
+        src={src}
+        alt={alt}
+        className={`advent-poster${loaded ? ' is-loaded' : ''}${className ? ` ${className}` : ''}`}
+        loading={lazy ? 'lazy' : undefined}
+        decoding="async"
+        onLoad={() => setLoadedSrc(src)}
+        onError={() => setLoadedSrc(src)}
+      />
+    </>
   );
 }
 
@@ -379,7 +402,7 @@ function MovieModal({ door, dateLabel, posterUrl, onClose }: {
       {door && (
         <div className="advent-card">
           <div className="advent-card__poster">
-            {posterUrl ? <img src={posterUrl} alt={movie?.title ?? ''} /> : <span aria-hidden="true">🎬</span>}
+            {posterUrl ? <AdventPoster src={posterUrl} alt={movie?.title ?? ''} /> : <span aria-hidden="true">🎬</span>}
           </div>
           <div className="advent-card__body">
             <div className="advent-card__day">{icons.day} {door.bonus ? `${ta.bonus} · ${dateLabel}` : dateLabel}</div>

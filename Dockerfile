@@ -5,6 +5,8 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
 RUN npm run build
+# Variante comprimate, făcute o singură dată: serverul le trimite gata, fără să consume procesor.
+RUN find dist -type f \( -name '*.js' -o -name '*.css' -o -name '*.svg' -o -name '*.html' -o -name '*.json' \) -size +1k -exec gzip -9 -k {} \;
 
 FROM python:3.12-slim
 

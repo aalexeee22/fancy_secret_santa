@@ -60,8 +60,9 @@ export const getEmailConfig = () =>
 export const getAdvent = () =>
   api.get<AdventCalendar>('/api/advent').then(r => r.data);
 
-export const adventPosterUrl = (door: number) =>
-  `${API_BASE}/api/advent/${door}/poster`;
+// Versiunea din adresă lasă browserul să păstreze posterul mult; se schimbă la un import nou.
+export const adventPosterUrl = (door: number, version?: number | null) =>
+  `${API_BASE}/api/advent/${door}/poster${version ? `?v=${version}` : ''}`;
 
 // Dirty Santa: tokenurile merg în header, nu în URL, ca să nu apară în loguri.
 
