@@ -19,10 +19,12 @@ if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
 fi
 
 echo "== Teste"
-.venv/bin/python -m unittest discover -s security_tests -p 'test_*.py' 2>&1 | tail -1
+RESULT=$(.venv/bin/python -m unittest discover -s security_tests -p 'test_*.py' 2>&1) \
+  || { echo "$RESULT" | tail -30; echo "EROARE: testele nu trec."; exit 1; }
+echo "$RESULT" | grep -E '^(Ran|OK)'
 
 echo "== Imagine secret-santa-web:$VERSION"
-docker build -q --build-arg APP_VERSION="$VERSION" -t "secret-santa-web:$VERSION" . >/dev/null
+APP_VERSION="$VERSION" docker compose -f docker-compose.yml build -q web
 ID=$(docker image inspect "secret-santa-web:$VERSION" --format '{{.Id}}' | cut -c8-19)
 
 OUT=~/Downloads/santa-$VERSION
