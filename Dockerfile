@@ -15,12 +15,17 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY . .
-COPY --from=frontend-build /build/frontend/dist ./frontend/dist
-
-# Rulăm ca utilizator fără drepturi de root
-RUN useradd --create-home --uid 1000 santa && chown -R santa:santa /app
+# Rulăm ca utilizator fără drepturi de root. Fișierele sunt copiate direct ca ale lui
+# (un chown -R după copiere ar dubla mărimea imaginii).
+RUN useradd --create-home --uid 1000 santa
+COPY --chown=santa:santa . .
+COPY --chown=santa:santa --from=frontend-build /build/frontend/dist ./frontend/dist
 USER santa
+
+# Versiunea (ex. 1.0.0), dată de deploy/release.sh; se vede la /health.
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
+LABEL org.opencontainers.image.version=$APP_VERSION
 
 EXPOSE 8000
 

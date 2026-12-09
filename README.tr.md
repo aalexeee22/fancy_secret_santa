@@ -115,42 +115,38 @@ Bilmeniz gerekenler:
 
 ## Sunucuyu güncelleme
 
-Sunucuda yalnızca `docker-compose.yml`, `docker-compose.public.yml` ve `.env` varsa (kaynak kod yoksa), imaj sizin bilgisayarınızda oluşturulur ve oraya kopyalanır.
+Her sürümün bir numarası vardır (`1.0.0`, `1.0.1`, `1.1.0`…). Aynı numara imaj adında (`secret-santa-web:1.0.0`), git etiketinde (`v1.0.0`), sunucudaki `.env` dosyasında (`APP_VERSION=1.0.0`) ve sitede `/health` adresinde görünür. Sunucuya yalnızca hazır imaj gider; orada hiçbir şey derlenmez.
 
-**1. Bilgisayarınızda** imajı oluşturup dışa aktarın:
+**1. Kendi bilgisayarınızda**, her şey commit edilmişken:
 
 ```bash
-docker compose -f docker-compose.yml build web
-docker save secret-santa-web:latest | gzip > santa-web.tar.gz
-tar czf movies.tar.gz movies        # yalnızca filmler değiştiyse
+deploy/release.sh 1.0.0
 ```
 
-**2.** `santa-web.tar.gz` (ve `movies.tar.gz`) dosyalarını sunucuya **yükleyin**; örneğin bulut sağlayıcının SSH penceresindeki "Upload file" düğmesiyle ya da `scp` ile.
+Testleri çalıştırır, imajı derler, git etiketini ekler ve `~/Downloads/santa-1.0.0/` klasörünü hazırlar (imaj arşivi, compose dosyaları, dağıtım betiği).
 
-**3. Sunucuda**, `docker-compose.yml` dosyasının bulunduğu klasörde:
+**2. Klasörün tamamını** sunucudaki ev klasörünüze yükleyin (`~/santa-1.0.0/`), SSH penceresindeki yükleme düğmesiyle ya da `scp -r` ile.
+
+**3. Sunucuda**, uygulama klasöründe (`.env` dosyasının olduğu yerde):
 
 ```bash
-# önce yedek: güncelleme kişisel verileri silebilir ve bu geri alınamaz
-docker compose exec -T db pg_dump -U santa santa | gzip > ~/backup-before-update.sql.gz
+bash ~/santa-1.0.0/deploy-santa.sh
+```
 
-# yeni sürüm
-gunzip -c ~/santa-web.tar.gz | docker load
-docker compose -f docker-compose.yml -f docker-compose.public.yml up -d
-docker compose -f docker-compose.yml -f docker-compose.public.yml logs --tail=50 web
+Veritabanını `~/santa-backups/` içine yedekler, imajı yükler, `.env` dosyasına `APP_VERSION` yazar, yeni sürümü `--no-build` ile başlatır, çalıştığını ve verilerin değişmediğini kontrol eder, ardından diğer sürümlerin imajlarını siler. Veritabanı birimine asla dokunulmaz. İlk seferde `--fresh`, klasördeki tüm eski dosyaları (`.env` hariç) ayrıca `~/santa-old-<tarih>/` içine taşır. Önceki bir sürüme dönmek için betiği o sürümün klasöründen çalıştırın.
 
-# filmler (yalnızca değiştiyse)
+Yeni filmler: `tar czf movies.tar.gz movies`, yükleyin, sonra sunucuda:
+
+```bash
 tar xzf ~/movies.tar.gz -C ~
 docker compose -f docker-compose.yml -f docker-compose.public.yml run --rm \
   -v "$HOME/movies:/movies:ro" web python advent_import.py /movies
 ```
 
-Yeni yüklediğiniz imajın kullanılması için `up -d` komutunu `--build` **olmadan** çalıştırın. Veritabanı değişiklikleri (yeni sütunlar ve tablolar) başlangıçta otomatik uygulanır.
-
-**4. Her şey çalıştıktan sonra** yedeği ve yüklenen dosyaları silin. Yedek, az önce silinen kişisel verileri hâlâ içerir.
+**4. Her şey çalıştıktan sonra** `~/santa-backups/` içindeki yedekleri ve yüklenen dosyaları silin. Yedekler, az önce silinen kişisel verileri hâlâ içerir.
 
 ```bash
-rm ~/backup-before-update.sql.gz ~/santa-web.tar.gz ~/movies.tar.gz
-rm -r ~/movies
+rm -r ~/santa-backups ~/santa-old-* ~/movies.tar.gz ~/movies
 ```
 
 ## Advent takvimi

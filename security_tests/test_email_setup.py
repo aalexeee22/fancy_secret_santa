@@ -89,7 +89,8 @@ class EmailSetupTests(unittest.TestCase):
         self.assertEqual(response.headers['Cache-Control'], 'no-store')
 
     def test_health_and_unknown_api(self):
-        self.assertEqual(self.client.get('/health').json, {'status': 'ok'})
+        self.assertEqual(self.client.get('/health').json['status'], 'ok')
+        self.assertIn('version', self.client.get('/health').json)
         self.assertEqual(self.client.get('/api/does-not-exist').status_code, 404)
 
     def test_email_is_mandatory(self):

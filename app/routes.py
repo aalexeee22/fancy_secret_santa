@@ -379,7 +379,8 @@ def email_config():
 @bp.route('/health', methods=['GET'])
 def health():
     # Fără acces DB: verificările periodice nu trezesc Neon din repaus.
-    return jsonify({'status': 'ok'})
+    # Versiunea arată ce rulează de fapt pe server.
+    return jsonify({'status': 'ok', 'version': os.environ.get('APP_VERSION', 'dev')})
 
 
 # Fișierele din assets/ au în nume un hash al conținutului (Vite), deci nu se schimbă

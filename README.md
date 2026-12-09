@@ -115,42 +115,38 @@ Good to know:
 
 ## Updating a server
 
-When the server only has `docker-compose.yml`, `docker-compose.public.yml` and `.env` (no source code), the image is built on your computer and copied over.
+Each version has a number (`1.0.0`, `1.0.1`, `1.1.0`…). The same number is in the image name (`secret-santa-web:1.0.0`), the git tag (`v1.0.0`), the server's `.env` (`APP_VERSION=1.0.0`) and on the site at `/health`. The server only gets the built image, never builds anything itself.
 
-**1. On your computer**, build and export the image:
+**1. On your computer**, with everything committed:
 
 ```bash
-docker compose -f docker-compose.yml build web
-docker save secret-santa-web:latest | gzip > santa-web.tar.gz
-tar czf movies.tar.gz movies        # only if the movies changed
+deploy/release.sh 1.0.0
 ```
 
-**2. Upload** `santa-web.tar.gz` (and `movies.tar.gz`) to the server, for example with the "Upload file" button in the cloud provider's SSH window, or with `scp`.
+It runs the tests, builds the image, adds the git tag and prepares the folder `~/Downloads/santa-1.0.0/` (image archive, compose files, deploy script).
 
-**3. On the server**, in the folder with `docker-compose.yml`:
+**2. Upload** the whole folder to your home folder on the server (`~/santa-1.0.0/`), with the SSH window's upload button or with `scp -r`.
+
+**3. On the server**, in the app folder (the one with `.env`):
 
 ```bash
-# backup first: the update may erase personal data, and that cannot be undone
-docker compose exec -T db pg_dump -U santa santa | gzip > ~/backup-before-update.sql.gz
+bash ~/santa-1.0.0/deploy-santa.sh
+```
 
-# the new version
-gunzip -c ~/santa-web.tar.gz | docker load
-docker compose -f docker-compose.yml -f docker-compose.public.yml up -d
-docker compose -f docker-compose.yml -f docker-compose.public.yml logs --tail=50 web
+It backs up the database to `~/santa-backups/`, loads the image, writes `APP_VERSION` into `.env`, starts the new version with `--no-build`, checks that it runs and that the data is unchanged, then removes the images of other versions. The database volume is never touched. The first time, `--fresh` also moves every old file in the folder (except `.env`) to `~/santa-old-<date>/`. To go back to an earlier version, run the script from that version's folder.
 
-# the movies (only if they changed)
+New movies: `tar czf movies.tar.gz movies`, upload it, then on the server:
+
+```bash
 tar xzf ~/movies.tar.gz -C ~
 docker compose -f docker-compose.yml -f docker-compose.public.yml run --rm \
   -v "$HOME/movies:/movies:ro" web python advent_import.py /movies
 ```
 
-Use `up -d` **without** `--build`, so the image you just loaded is used. Database changes (new columns and tables) are applied automatically on startup.
-
-**4. Once everything works**, delete the backup and the uploaded files. The backup still holds the personal data that was just erased.
+**4. Once everything works**, delete the backups in `~/santa-backups/` and the uploaded files. The backups still hold the personal data that was just erased.
 
 ```bash
-rm ~/backup-before-update.sql.gz ~/santa-web.tar.gz ~/movies.tar.gz
-rm -r ~/movies
+rm -r ~/santa-backups ~/santa-old-* ~/movies.tar.gz ~/movies
 ```
 
 ## Advent calendar

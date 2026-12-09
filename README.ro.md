@@ -115,42 +115,38 @@ De știut:
 
 ## Update pe server
 
-Când pe server sunt doar `docker-compose.yml`, `docker-compose.public.yml` și `.env` (fără cod), imaginea se construiește pe calculatorul tău și se copiază acolo.
+Fiecare versiune are un număr (`1.0.0`, `1.0.1`, `1.1.0`…). Același număr apare în numele imaginii (`secret-santa-web:1.0.0`), în tagul git (`v1.0.0`), în `.env` pe server (`APP_VERSION=1.0.0`) și pe site, la `/health`. Pe server ajunge doar imaginea gata construită; acolo nu se construiește nimic.
 
-**1. Pe calculatorul tău**, construiește și exportă imaginea:
+**1. Pe calculatorul tău**, cu totul commis:
 
 ```bash
-docker compose -f docker-compose.yml build web
-docker save secret-santa-web:latest | gzip > santa-web.tar.gz
-tar czf movies.tar.gz movies        # doar dacă s-au schimbat filmele
+deploy/release.sh 1.0.0
 ```
 
-**2. Urcă** `santa-web.tar.gz` (și `movies.tar.gz`) pe server, de exemplu cu butonul „Upload file” din fereastra SSH a furnizorului de cloud, sau cu `scp`.
+Rulează testele, construiește imaginea, pune tagul git și pregătește folderul `~/Downloads/santa-1.0.0/` (arhiva imaginii, fișierele compose, scriptul de deploy).
 
-**3. Pe server**, în folderul cu `docker-compose.yml`:
+**2. Urcă** tot folderul în folderul tău de acasă de pe server (`~/santa-1.0.0/`), cu butonul de upload din fereastra SSH sau cu `scp -r`.
+
+**3. Pe server**, în folderul aplicației (cel cu `.env`):
 
 ```bash
-# întâi copia de siguranță: update-ul poate șterge date personale, iar asta nu se poate anula
-docker compose exec -T db pg_dump -U santa santa | gzip > ~/backup-before-update.sql.gz
+bash ~/santa-1.0.0/deploy-santa.sh
+```
 
-# versiunea nouă
-gunzip -c ~/santa-web.tar.gz | docker load
-docker compose -f docker-compose.yml -f docker-compose.public.yml up -d
-docker compose -f docker-compose.yml -f docker-compose.public.yml logs --tail=50 web
+Face backup bazei de date în `~/santa-backups/`, încarcă imaginea, scrie `APP_VERSION` în `.env`, pornește versiunea nouă cu `--no-build`, verifică că rulează și că datele sunt aceleași, apoi șterge imaginile altor versiuni. Volumul bazei de date nu e atins niciodată. Prima dată, `--fresh` mută în plus toate fișierele vechi din folder (în afară de `.env`) în `~/santa-old-<data>/`. Ca să revii la o versiune anterioară, rulezi scriptul din folderul ei.
 
-# filmele (doar dacă s-au schimbat)
+Filme noi: `tar czf movies.tar.gz movies`, îl urci, apoi pe server:
+
+```bash
 tar xzf ~/movies.tar.gz -C ~
 docker compose -f docker-compose.yml -f docker-compose.public.yml run --rm \
   -v "$HOME/movies:/movies:ro" web python advent_import.py /movies
 ```
 
-Folosește `up -d` **fără** `--build`, ca să ia imaginea pe care tocmai ai încărcat-o. Modificările bazei de date (coloane și tabele noi) se aplică singure la pornire.
-
-**4. După ce totul merge**, șterge backup-ul și fișierele urcate. Backup-ul încă are datele personale care tocmai s-au șters.
+**4. După ce totul merge**, șterge backup-urile din `~/santa-backups/` și fișierele urcate. Backup-urile încă au datele personale care tocmai s-au șters.
 
 ```bash
-rm ~/backup-before-update.sql.gz ~/santa-web.tar.gz ~/movies.tar.gz
-rm -r ~/movies
+rm -r ~/santa-backups ~/santa-old-* ~/movies.tar.gz ~/movies
 ```
 
 ## Calendarul de advent

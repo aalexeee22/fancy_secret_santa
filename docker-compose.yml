@@ -18,8 +18,9 @@ services:
 
   web:
     build: .
-    # Nume fix: pe un server fără cod, compose folosește imaginea încărcată cu docker load.
-    image: secret-santa-web:latest
+    # Versiunea vine din .env (APP_VERSION=1.0.0); pe server, imaginea e încărcată cu
+    # docker load de deploy-santa.sh. Local, fără APP_VERSION, imaginea se numește :dev.
+    image: secret-santa-web:${APP_VERSION:-dev}
     ports:
       - "8000:8000"
     environment:

@@ -2,6 +2,7 @@
 # Emailurile pleacă direct din contul de Gmail/Yahoo al organizatorului, fără intermediari.
 #
 # Pornire:       docker compose -f docker-compose.yml -f docker-compose.public.yml up -d --build
+# Pe server: doar prin deploy/deploy-santa.sh (pornește cu --no-build, nu reconstruiește nimic acolo).
 # Linkul public: docker compose -f docker-compose.yml -f docker-compose.public.yml logs tunnel
 # Oprire:        docker compose -f docker-compose.yml -f docker-compose.public.yml down
 #
