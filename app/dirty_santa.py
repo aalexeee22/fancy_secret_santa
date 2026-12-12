@@ -19,7 +19,7 @@ from flask_limiter.util import get_remote_address
 
 from . import limiter
 from .dirty_engine import (
-    DEFAULT_ROBBED_LIMIT, DEFAULT_STEAL_LIMIT, MAX_ROBBED_LIMIT, MAX_STEAL_LIMIT, MIN_ROBBED_LIMIT, MIN_STEAL_LIMIT, Move, PHASE_DONE, RuleError, apply_move, awards, replay,
+    DEFAULT_ROBBED_LIMIT, DEFAULT_STEAL_LIMIT, MAX_ROBBED_LIMIT, MAX_STEAL_LIMIT, MIN_ROBBED_LIMIT, MIN_STEAL_LIMIT, LEGACY_KINDS, Move, PHASE_DONE, RuleError, apply_move, awards, replay,
 )
 from .i18n import t
 from .sarmale import QuantumSarmale
@@ -31,7 +31,7 @@ dirty_bp = Blueprint('dirty', __name__)
 
 MAX_PLAYERS = 30
 MIN_PLAYERS = 3
-MOVE_KINDS = ('open', 'steal', 'final_swap', 'keep')
+MOVE_KINDS = ('open', 'steal')
 
 
 def utcnow():
@@ -111,7 +111,7 @@ def compute_state(game, players, moves):
     return replay(order, [
         Move(seq=m.seq, kind=m.kind, actor_id=m.actor_id, target_seq=m.target_seq)
         for m in moves
-    ], game.steal_limit, game.final_round, game.robbed_limit)
+    ], game.steal_limit, game.robbed_limit)
 
 
 def touch(game):
@@ -125,7 +125,7 @@ def game_to_dict(game, role, me=None):
     state = compute_state(game, players, moves)
     if game.status == 'playing' and state.phase == PHASE_DONE:
         # Un joc pornit cu reguli mai vechi poate fi deja terminat după regulile de acum
-        # (ex.: ultima șansă a unui jucător protejat). Îl închidem, ca să nu rămână blocat.
+        # (ex.: aștepta „ultima șansă”, care nu mai există). Îl închidem, ca să nu rămână blocat.
         game.status = 'finished'
         game.finished_at = utcnow()
         touch(game)
@@ -141,7 +141,6 @@ def game_to_dict(game, role, me=None):
         'settings': {
             'steal_limit': game.steal_limit,
             'robbed_limit': game.robbed_limit,
-            'final_round': game.final_round,
             'budget': game.budget,
         },
         'is_host': role == 'host',
@@ -172,7 +171,7 @@ def game_to_dict(game, role, me=None):
         'steals': g.steals,
         'locked': state.is_locked(g),
         'can_take': state.can_steal(g.id),
-        # De ce nu-l poate lua cel de la rând: own / locked / protected / steal_back / own_locked.
+        # De ce nu-l poate lua cel de la rând: own / locked / protected / steal_back.
         'block': state.block_reason(g.id),
     } for g in state.gifts.values()]
     result['moves'] = [{
@@ -183,7 +182,7 @@ def game_to_dict(game, role, me=None):
         'victim_id': state.victims.get(m.seq),
         'by_host': m.by_host,
         'at': iso(m.created_at),
-    } for m in moves]
+    } for m in moves if m.kind not in LEGACY_KINDS]
     result['unopened'] = state.unopened_count
     if state.current is not None:
         result['turn'] = {
@@ -216,9 +215,6 @@ def create_game():
     if isinstance(robbed_limit, bool) or not isinstance(robbed_limit, int) \
             or not MIN_ROBBED_LIMIT <= robbed_limit <= MAX_ROBBED_LIMIT:
         raise ValidationError('dirty_robbed_limit', min=MIN_ROBBED_LIMIT, max=MAX_ROBBED_LIMIT)
-    final_round = data.get('final_round', True)
-    if not isinstance(final_round, bool):
-        raise ValidationError('invalid_request')
     budget = clean_budget(data.get('budget'))
 
     # Ocazie bună să ștergem jocurile vechi, chiar dacă workerul de email nu rulează.
@@ -231,7 +227,7 @@ def create_game():
         return error('server_error', 500)
 
     game = DirtyGame(code=code, host_token_hash=hash_token(host_token), steal_limit=steal_limit,
-                     robbed_limit=robbed_limit, final_round=final_round, budget=budget)
+                     robbed_limit=robbed_limit, final_round=False, budget=budget)
     db.session.add(game)
     db.session.commit()
     return jsonify({'code': game.code, 'host_token': host_token}), 201
@@ -398,8 +394,8 @@ def make_move(code):
     if kind not in MOVE_KINDS:
         raise ValidationError('invalid_request')
     version = read_version(data)
-    target = data.get('gift_id') if kind in ('steal', 'final_swap') else None
-    if kind in ('steal', 'final_swap') and (isinstance(target, bool) or not isinstance(target, int)):
+    target = data.get('gift_id') if kind == 'steal' else None
+    if kind == 'steal' and (isinstance(target, bool) or not isinstance(target, int)):
         raise ValidationError('invalid_request')
 
     game = find_game(code, lock=True)

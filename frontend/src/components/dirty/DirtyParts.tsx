@@ -52,12 +52,9 @@ export function ActionPanel({ game, actorId, send, busy }: {
   const { t } = useI18n();
   const td = t.dirty;
   const limit = game.settings.steal_limit;
-  const phase = game.turn?.phase ?? 'main';
   const others = game.gifts.filter(g => g.holder_id !== actorId);
-  const own = giftOf(game, game.players.find(p => p.id === actorId)?.gift_id);
 
-
-  const giftRow = (gift: DirtyGift, action: 'steal' | 'final_swap') => {
+  const giftRow = (gift: DirtyGift) => {
     const holder = nicknameOf(game, gift.holder_id);
     let control;
     if (gift.block === 'protected') control = <span className="dirty-tag dirty-tag--locked">🛡️ {td.blockProtected}</span>;
@@ -71,9 +68,9 @@ export function ActionPanel({ game, actorId, send, busy }: {
           type="primary"
           disabled={busy}
           className="dirty-steal-btn"
-          onClick={() => send({ kind: action, gift_id: gift.id })}
+          onClick={() => send({ kind: 'steal', gift_id: gift.id })}
         >
-          {action === 'steal' ? `😈 ${td.steal}` : `🔁 ${td.swap}`}
+          😈 {td.steal}
         </Button>
       );
     }
@@ -87,19 +84,6 @@ export function ActionPanel({ game, actorId, send, busy }: {
       </li>
     );
   };
-
-  if (phase === 'final') {
-    return (
-      <div className="dirty-actions">
-        <h3 className="dirty-actions__title">⏳ {td.finalTitle}</h3>
-        <p className="dirty-muted">{td.finalText}</p>
-        <ul className="dirty-list">{others.map(g => giftRow(g, 'final_swap'))}</ul>
-        <Button size="large" block disabled={busy} onClick={() => send({ kind: 'keep' })}>
-          😌 {td.keep(own ? td.giftLabel(own.number) : '🎁')}
-        </Button>
-      </div>
-    );
-  }
 
   return (
     <div className="dirty-actions">
@@ -116,7 +100,7 @@ export function ActionPanel({ game, actorId, send, busy }: {
         </Button>
       </div>
       <div className="dirty-or">{td.orSteal}</div>
-      {others.length ? <ul className="dirty-list">{others.map(g => giftRow(g, 'steal'))}</ul> : <p className="dirty-muted">{td.nothingToSteal}</p>}
+      {others.length ? <ul className="dirty-list">{others.map(giftRow)}</ul> : <p className="dirty-muted">{td.nothingToSteal}</p>}
     </div>
   );
 }
@@ -136,9 +120,7 @@ export function MoveHistory({ game, limit = 8 }: { game: DirtyGameState; limit?:
           const gift = number ? td.giftLabel(number) : '🎁';
           let text;
           if (move.kind === 'open') text = `🎁 ${td.events.opened(actor, gift)}`;
-          else if (move.kind === 'steal') text = `😈 ${td.events.stole(actor, nicknameOf(game, move.victim_id), gift)}`;
-          else if (move.kind === 'final_swap') text = `🔁 ${td.events.swapped(actor, nicknameOf(game, move.victim_id), gift)}`;
-          else text = `😌 ${td.events.kept(actor)}`;
+          else text = `😈 ${td.events.stole(actor, nicknameOf(game, move.victim_id), gift)}`;
           return <li key={move.seq}>{text}{move.by_host ? <span className="dirty-muted"> {td.byHost}</span> : null}</li>;
         })}
       </ul>
@@ -155,11 +137,12 @@ export function Results({ game, big = false }: { game: DirtyGameState; big?: boo
   // Câștigătorul e cine a rămas la final cu cadoul cel mai furat.
   const mostWanted = names((awards?.most_wanted_gift ?? []).map(id => giftOf(game, id)?.holder_id ?? 0));
   const steals = (id: number) => game.gifts.find(g => g.id === id)?.steals ?? 0;
+  const robbed = (id: number) => game.players.find(p => p.id === id)?.robbed ?? 0;
 
   const list = [
     awards?.biggest_thief && { icon: 'santa' as const, title: td.awards.biggestThief, who: names(awards.biggest_thief) },
     awards?.most_wanted_gift && { icon: '🏆', title: td.awards.mostWanted, who: `${mostWanted} · ${td.stolenTimes(steals(awards.most_wanted_gift[0]))}` },
-    awards?.unlucky && { icon: '🥲', title: td.awards.unlucky, who: names(awards.unlucky) },
+    awards?.unlucky && { icon: '🥲', title: td.awards.unlucky, who: `${names(awards.unlucky)} · ${td.robbedTimes(robbed(awards.unlucky[0]))}` },
   ].filter(Boolean) as { icon: string; title: string; who: string }[];
 
   return (
@@ -184,7 +167,7 @@ export function Results({ game, big = false }: { game: DirtyGameState; big?: boo
           return (
             <li key={player.id} className={player.id === game.me ? 'dirty-final-list__me' : ''} data-dirty-player={player.id}>
               <span className="dirty-avatar" aria-hidden="true">{player.nickname.slice(0, 1).toUpperCase()}</span>
-              <span className="dirty-final-list__name">{player.nickname}</span>
+              <span className="dirty-final-list__name">{player.nickname} <RobbedMark name={player.nickname} robbed={player.robbed} /></span>
               {gift && <GiftChip gift={gift} limit={limit} />}
             </li>
           );
@@ -192,6 +175,14 @@ export function Results({ game, big = false }: { game: DirtyGameState; big?: boo
       </ul>
     </section>
   );
+}
+
+/** De câte ori s-a furat de la cineva, lângă numele lui (nimic dacă nu i s-a furat). */
+export function RobbedMark({ name, robbed }: { name: string; robbed: number }) {
+  const { t } = useI18n();
+  if (robbed <= 0) return null;
+  const title = t.dirty.robbedTitle(name, robbed);
+  return <span className="dirty-robbed" title={title} aria-label={title}><span aria-hidden="true">🥲</span> {t.dirty.robbedTimes(robbed)}</span>;
 }
 
 /** 🛡️ lângă numele celui care a fost furat de prea multe ori. */
@@ -204,11 +195,11 @@ export function ProtectedMark({ robbed }: { robbed: number }) {
 export function RulesCard({ game }: { game: DirtyGameState }) {
   const { t } = useI18n();
   const td = t.dirty;
-  const { steal_limit: steal, robbed_limit: robbed, final_round: final } = game.settings;
+  const { steal_limit: steal, robbed_limit: robbed } = game.settings;
   return (
     <section className="dirty-card dirty-rules">
       <h3>📜 {td.rulesTitle}</h3>
-      <ul>{td.rules(steal, robbed, final).map(rule => <li key={rule}>{rule}</li>)}</ul>
+      <ul>{td.rules(steal, robbed).map(rule => <li key={rule}>{rule}</li>)}</ul>
       <details className="dirty-sarmale">
         <summary><SarmaIcon /> {td.sarmaleTitle}</summary>
         <p>{td.sarmaleIntro}</p>

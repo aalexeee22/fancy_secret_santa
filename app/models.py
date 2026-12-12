@@ -116,7 +116,8 @@ class DirtyGame(db.Model):
     steal_limit = db.Column(db.Integer, nullable=False, default=3)
     # De câte ori poate fi furat un om până devine protejat (None la jocurile de dinainte de regulă).
     robbed_limit = db.Column(db.Integer, nullable=True, default=3)
-    final_round = db.Column(db.Boolean, nullable=False, default=True)
+    # Nefolosit: „ultima șansă” a fost scoasă din joc. Coloana rămâne pentru bazele existente.
+    final_round = db.Column(db.Boolean, nullable=False, default=False)
     budget = db.Column(db.Float, nullable=True)  # doar afișat
     # Crește la orice schimbare; telefoanele întreabă „s-a schimbat ceva după versiunea X?”.
     version = db.Column(db.Integer, nullable=False, default=1)

@@ -11,13 +11,14 @@ import RevealOnScroll from '../components/christmas/RevealOnScroll';
 import SnowGlobe from '../components/christmas/SnowGlobe';
 import Character from '../components/christmas/Character';
 import ThiefCharacter from '../components/dirty/ThiefCharacter';
+import ChristmasSnow from '../components/christmas/ChristmasSnow';
 import '../styles/stats.css';
 import { useI18n } from '../i18n/i18nContext';
 
 const BUDGET_ORDER = ['none', '0-50', '51-100', '101-200', '201-500', '500+'];
 const SIZE_ORDER = ['1', '2-5', '6-10', '11-20', '20+'];
 const DIRTY_SIZE_ORDER = ['2-5', '6-10', '11-20', '20+'];
-const MOVE_ORDER = ['open', 'steal', 'final_swap', 'keep'];
+const MOVE_ORDER = ['open', 'steal'];
 
 const TREE_DOTS = [
   { left: '38%', top: '42%', c: '#ff5b55', d: '0.9s' },
@@ -220,6 +221,8 @@ function DirtySection({ stats }: { stats: DirtyStats }) {
 
   return (
     <section id="dirty-santa-stats" className="stats-dirty">
+      {/* Ninge ca în paginile Dirty Santa: stratul e fix pe ecran, dar se vede doar în secțiunea asta. */}
+      <ChristmasSnow tone="light" fixed density={0.45} />
       <div className="stats-dirty__inner">
         <div className="stats-dirty__head">
           <ThiefCharacter role="santa" size={84} className="stats-dirty__santa" />

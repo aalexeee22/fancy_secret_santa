@@ -86,8 +86,7 @@ export function useDirtyStage(game: DirtyGameState | null, { big }: { big: boole
           highlight(event.giftId, 'opened', 0, 1800);
           announce('🎁', td.events.opened(name(event.actorId), gift(event.giftId)), 'open');
           break;
-        case 'steal':
-        case 'swap': {
+        case 'steal': {
           if (!reduced) {
             setRuns(current => [...current, {
               id: ++nextId.current,
@@ -102,9 +101,7 @@ export function useDirtyStage(game: DirtyGameState | null, { big }: { big: boole
             ? td.events.stolenFromYou(gift(event.giftId))
             : event.actorId === g.me
               ? td.events.youStole(gift(event.giftId))
-              : event.kind === 'steal'
-                ? td.events.stole(name(event.actorId), name(event.victimId), gift(event.giftId))
-                : td.events.swapped(name(event.actorId), name(event.victimId), gift(event.giftId));
+              : td.events.stole(name(event.actorId), name(event.victimId), gift(event.giftId));
           announce('elf', text, 'steal');
           if (event.locked) {
             later(runMs + 200, () => highlight(event.giftId, 'locked', 0, 1600));
@@ -112,9 +109,6 @@ export function useDirtyStage(game: DirtyGameState | null, { big }: { big: boole
           }
           break;
         }
-        case 'keep':
-          announce('😌', td.events.kept(name(event.actorId)), 'info');
-          break;
         case 'your_turn':
           setTurnPing(n => n + 1);
           navigator.vibrate?.([150, 80, 150]);

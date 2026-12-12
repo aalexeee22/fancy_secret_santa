@@ -7,7 +7,7 @@ import type { DirtyConnection } from '../../dirty/useDirtyGame';
 import { setCurrentGame } from '../../dirty/storage';
 import { useI18n } from '../../i18n/i18nContext';
 import ThiefCharacter from './ThiefCharacter';
-import { ActionPanel, GiftChip, LiveDot, MoveHistory, ProtectedMark, Results, RulesCard } from './DirtyParts';
+import { ActionPanel, GiftChip, LiveDot, MoveHistory, ProtectedMark, Results, RobbedMark, RulesCard } from './DirtyParts';
 import { giftOf, nicknameOf } from '../../dirty/helpers';
 import { useDirtyStage } from './useDirtyStage';
 import { useSendMove } from './useSendMove';
@@ -51,7 +51,7 @@ export default function PlayerScreen({ game, auth, connection, accept, refresh }
       <header className="dirty-phone__bar">
         <span className="dirty-phone__code">{game.code}</span>
         {game.turn && (
-          <span>{game.turn.phase === 'final' ? td.finalPhase : td.round(game.turn.round, game.turn.rounds)}</span>
+          <span>{td.round(game.turn.round, game.turn.rounds)}</span>
         )}
         <LiveDot connection={connection} />
       </header>
@@ -78,7 +78,7 @@ export default function PlayerScreen({ game, auth, connection, accept, refresh }
                 <ThiefCharacter role="santa" size={72} className="dirty-wink" />
                 <div>
                   <h2>🔥 {td.yourTurn}</h2>
-                  {game.turn.phase !== 'final' && <p className="dirty-muted">{td.openOrSteal}</p>}
+                  <p className="dirty-muted">{td.openOrSteal}</p>
                 </div>
               </div>
               <ActionPanel game={game} actorId={game.me!} send={send} busy={busy} />
@@ -109,7 +109,7 @@ export default function PlayerScreen({ game, auth, connection, accept, refresh }
                     style={{ '--dirty-i': index } as CSSProperties}
                   >
                     <span className="dirty-seat__order">{p.turn_order}</span>
-                    <span className="dirty-seat__name">{p.nickname} {p.protected && <ProtectedMark robbed={p.robbed} />}</span>
+                    <span className="dirty-seat__name">{p.nickname} <RobbedMark name={p.nickname} robbed={p.robbed} /> {p.protected && <ProtectedMark robbed={p.robbed} />}</span>
                     {gift
                       ? <GiftChip gift={gift} limit={limit} className={stage.giftClass(gift.id)} style={stage.giftStyle(gift.id)} />
                       : <span className="dirty-seat__empty">—</span>}

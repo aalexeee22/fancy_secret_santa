@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { App, Button, InputNumber, Input, Switch } from 'antd';
+import { App, Button, InputNumber, Input } from 'antd';
 import { createDirtyGame } from '../api/client';
 import { normalizeCode, readCurrentGame, saveStoredGame, setCurrentGame } from '../dirty/storage';
 import { useI18n } from '../i18n/i18nContext';
@@ -17,7 +17,6 @@ export default function DirtySanta() {
   const [code, setCode] = useState('');
   const [stealLimit, setStealLimit] = useState(3);
   const [robbedLimit, setRobbedLimit] = useState(3);
-  const [finalRound, setFinalRound] = useState(true);
   const [budget, setBudget] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
 
@@ -29,7 +28,7 @@ export default function DirtySanta() {
   const create = async () => {
     setCreating(true);
     try {
-      const result = await createDirtyGame({ steal_limit: stealLimit, robbed_limit: robbedLimit, final_round: finalRound, budget: budget ?? undefined });
+      const result = await createDirtyGame({ steal_limit: stealLimit, robbed_limit: robbedLimit, budget: budget ?? undefined });
       saveStoredGame(result.code, { hostToken: result.host_token });
       setCurrentGame(result.code);
       navigate(`/dirty-santa/${result.code}`);
@@ -89,11 +88,6 @@ export default function DirtySanta() {
           <label className="dirty-label" htmlFor="dirty-robbed-limit">{td.robbedLimit}</label>
           <InputNumber id="dirty-robbed-limit" size="large" min={1} max={5} value={robbedLimit} onChange={v => setRobbedLimit(v ?? 3)} style={{ width: '100%' }} />
           <p className="dirty-help">{td.robbedLimitHelp}</p>
-          <label className="dirty-switch">
-            <Switch checked={finalRound} onChange={setFinalRound} />
-            <span>{td.finalRound}</span>
-          </label>
-          <p className="dirty-help">{td.finalRoundHelp}</p>
           <label className="dirty-label" htmlFor="dirty-budget">{td.budget}</label>
           <InputNumber id="dirty-budget" size="large" min={1} max={100000} value={budget} onChange={v => setBudget(v)} placeholder="100" addonAfter="RON" style={{ width: '100%' }} />
           <Button type="primary" size="large" block loading={creating} onClick={create} className="dirty-reveal-btn">

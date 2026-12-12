@@ -75,7 +75,7 @@ const dirtyHeaders = (auth: DirtyAuth) => ({
   headers: auth.hostToken ? { 'X-Host-Token': auth.hostToken } : { 'X-Player-Token': auth.playerToken ?? '' },
 });
 
-export const createDirtyGame = (data: { steal_limit: number; robbed_limit: number; final_round: boolean; budget?: number }) =>
+export const createDirtyGame = (data: { steal_limit: number; robbed_limit: number; budget?: number }) =>
   api.post<{ code: string; host_token: string }>('/api/dirty', data).then(r => r.data);
 
 export const getDirtyInfo = (code: string) =>

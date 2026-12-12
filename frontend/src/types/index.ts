@@ -96,7 +96,7 @@ export interface AdventCalendar {
 // --- Dirty Santa ---
 
 export type DirtyStatus = 'lobby' | 'playing' | 'finished';
-export type DirtyMoveKind = 'open' | 'steal' | 'final_swap' | 'keep';
+export type DirtyMoveKind = 'open' | 'steal';
 
 export interface DirtyPlayer {
   id: number;
@@ -122,7 +122,7 @@ export interface DirtyGift {
   /** jucătorul de la rând îl poate lua acum */
   can_take: boolean;
   /** De ce nu-l poate lua cel de la rând (null = îl poate lua). */
-  block: 'own' | 'locked' | 'protected' | 'steal_back' | 'own_locked' | null;
+  block: 'own' | 'locked' | 'protected' | 'steal_back' | null;
 }
 
 export interface DirtyMove {
@@ -142,13 +142,13 @@ export interface DirtyGameState {
   created_at: string;
   started_at: string | null;
   finished_at: string | null;
-  settings: { steal_limit: number; robbed_limit: number | null; final_round: boolean; budget: number | null };
+  settings: { steal_limit: number; robbed_limit: number | null; budget: number | null };
   is_host: boolean;
   me: number | null;
   players: DirtyPlayer[];
   gifts: DirtyGift[];
   moves: DirtyMove[];
-  turn: { player_id: number; phase: 'main' | 'final'; round: number; rounds: number } | null;
+  turn: { player_id: number; phase: 'main'; round: number; rounds: number } | null;
   unopened: number;
   awards: { biggest_thief: number[] | null; most_wanted_gift: number[] | null; unlucky: number[] | null } | null;
 }

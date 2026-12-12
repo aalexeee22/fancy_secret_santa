@@ -207,7 +207,7 @@ The `/dirty-santa` page (😈 in the menu) is a live party game: everyone is in 
 4. The chain of steals ends when someone opens a new gift. Then the next player in the order goes.
 5. **Per-gift limit** (1–5, default 3): after that many steals, the gift locks 🔒 with whoever holds it.
 6. **Per-person limit** (1–5, default 3): anyone robbed that many times is protected 🛡️ and nobody can steal from them anymore.
-7. **Last chance** (optional): once everyone has a gift, the first player can swap for an unlocked gift held by someone who isn’t protected, or keep their own. If their own gift is locked or they are protected 🛡️, their gift is fixed and the round is skipped.
+7. **End**: once everyone has a gift, the game is over. Next to each name you can see how many times they were robbed.
 8. At the end come the awards: biggest thief, most wanted gift and unluckiest of the night.
 
 The host can undo the last move (↩️) and reconnect a player who switched phones. The server checks every move; the phones only display and send.

@@ -13,8 +13,6 @@ export type DirtyEvent =
   | { kind: 'start' }
   | { kind: 'open'; actorId: number; giftId: number }
   | { kind: 'steal'; actorId: number; victimId: number; giftId: number; locked: boolean }
-  | { kind: 'swap'; actorId: number; victimId: number; giftId: number; locked: boolean }
-  | { kind: 'keep'; actorId: number }
   | { kind: 'your_turn' }
   | { kind: 'finish' }
   | { kind: 'undo' };
@@ -52,16 +50,14 @@ export function diffGames(before: Snapshot, game: DirtyGameState): DirtyEvent[] 
       if (move.seq <= before.lastSeq) continue;
       if (move.kind === 'open' && move.gift_id != null) {
         events.push({ kind: 'open', actorId: move.actor_id, giftId: move.gift_id });
-      } else if ((move.kind === 'steal' || move.kind === 'final_swap') && move.gift_id != null && move.victim_id != null) {
+      } else if (move.kind === 'steal' && move.gift_id != null && move.victim_id != null) {
         events.push({
-          kind: move.kind === 'steal' ? 'steal' : 'swap',
+          kind: 'steal',
           actorId: move.actor_id,
           victimId: move.victim_id,
           giftId: move.gift_id,
           locked: gifts.get(move.gift_id)?.locked ?? false,
         });
-      } else if (move.kind === 'keep') {
-        events.push({ kind: 'keep', actorId: move.actor_id });
       }
     }
   }

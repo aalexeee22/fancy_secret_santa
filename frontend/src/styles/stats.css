@@ -13,6 +13,9 @@
 .stats-jump:hover { background: #2a2a34; color: #ffe27a; }
 
 .stats-dirty {
+  position: relative;
+  /* Taie zăpada (strat fix pe ecran) la marginile secțiunii. */
+  clip-path: inset(0);
   scroll-margin-top: 64px;
   padding: 80px 20px 90px;
   color: #f4efe6;
@@ -21,7 +24,8 @@
     radial-gradient(ellipse at 90% 100%, rgba(255, 200, 61, 0.1), transparent 50%),
     linear-gradient(180deg, #16161c 0%, #0c0c10 100%);
 }
-.stats-dirty__inner { max-width: 1100px; margin: 0 auto; }
+.stats-dirty__inner { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; }
+.stats-dirty > .xmas-snow { opacity: 0.7; }
 .stats-dirty__head { text-align: center; margin-bottom: 44px; }
 .stats-dirty__head h2 {
   font-family: Georgia, serif;
